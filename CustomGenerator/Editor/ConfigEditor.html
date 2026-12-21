@@ -363,6 +363,26 @@ nav .sep { margin: 12px 10px; }
 .hm-sep { height: 1px; background: var(--line); margin: 4px 0; }
 .hm-side .pv-row input[type=text] { flex: 1; min-width: 120px; }
 @media (max-width: 900px) { .hm { grid-template-columns: 1fr; } }
+
+/* Zone picker and map layers */
+.zp-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--panel-2); margin: 6px 0 2px; }
+.zp-bar span { display: block; height: 100%; }
+.zp-fit .pv-note { white-space: pre-line; }
+.zp-stage > canvas:first-of-type { opacity: .8; }
+.zone-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 0 4px; }
+.zp-stage, .ly-stage { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #1c3a52; user-select: none; }
+.zp-stage { cursor: crosshair; touch-action: none; }
+.zp-stage > *, .ly-base { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ly-box { position: absolute; }
+.ly-box > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ly-label { position: absolute; transform: translate(-50%, -50%); font-size: 11px; font-weight: 600; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; white-space: nowrap; pointer-events: none; }
+.ly-label::before { content: ""; display: block; width: 7px; height: 7px; margin: 0 auto 2px; border-radius: 50%; background: var(--dot, #eb7828); box-shadow: 0 0 0 1.5px #000a; }
+.ly-list { display: flex; flex-direction: column; gap: 2px; max-height: 46vh; overflow: auto; padding-right: 4px; }
+.ly-list label { display: flex; gap: 8px; align-items: center; font-size: 12.5px; padding: 3px 4px; border-radius: 6px; cursor: pointer; }
+.ly-list label:hover { background: var(--panel-2); }
+.ly-list h5 { margin: 8px 0 2px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.ly-swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px #0003; }
+.ly-hover { font-size: 12px; color: var(--muted); min-height: 3.2em; margin: 0; font-variant-numeric: tabular-nums; }
 .pf-save input { flex: 1; }
 
 @media (max-width: 760px) {
@@ -465,10 +485,31 @@ const UI = {
     hmDraw: "Draw…", hmDrawMap: "Draw a map", hmTitle: "Draw the terrain",
     hmHelp: "Left button paints with the tool, right button (or Shift) lowers. Blue is sea, sand is the coast, then grass, rock and snow up high. Saving adapts the drawing for Rust: ocean along the map edge, smooth slopes, fine relief.",
     hmRaise: "Raise", hmLower: "Lower", hmSmooth: "Smooth", hmFlatten: "Flatten", hmLand: "Land", hmSea: "Sea",
-    hmBrush: "Brush", hmStrength: "Strength", hmBrushM: "≈ {0} m on the map", hmHeight: "Height: {0} m", hmUndo: "Undo",
+    hmBrush: "Brush", hmStrength: "Strength", hmBrushM: "≈ {0} m on the map", hmHeight: "Height: {0} m", hmHeightMap: "Height: {0} m, on the map {1} m", hmUndo: "Undo",
+    hmShape: "The land shape card changes the drawing on top: {0}. The colors show the result, the Land and Sea brushes allow for it.", hmShapeOff: "Show without the land shape",
+    hmLevel: "land level {0} m", hmMountain: "mountains ×{0}", hmBeach: "flat beaches {0} m", hmShelf: "shallow shelf {0} m",
     hmStart: "Start from:", hmIsland: "Island", hmRandom: "Random", hmEmpty: "Sea",
     hmDetail: "Add fine relief", hmName: "File", hmPreview: "Preview with biomes", hmSave: "Save", hmGenerate: "Save & generate",
     hmSaved: "{0} saved to heightmaps/ and set as the heightmap",
+    zPick: "Pick on the map", zTitle: "Zone on the map", zSummary: "{0}, {1} · radius {2} m", zPoint: "{0}, {1} · exactly at the point",
+    zHelp: "Click or drag on the map to move the center, the mouse wheel changes the radius. Radius 0 puts the monument exactly at the point. The map is the terrain preview of this size and seed.",
+    zCenter: "Center {0}, {1} · cell {2}", zRadius: "Radius, m", zApply: "Apply", zNoPreview: "No terrain preview ({0}): only the grid is shown.",
+    zMode: "Mode", zPrefab: "Prefab", zOthers: "Other zones", zFitLayer: "Where it can stand", zHeight: "height {0} m",
+    zFitNoPrefab: "Type the prefab first: then the map shows where it can stand.",
+    zFitUnknown: "Requirements of '{0}' aren't known yet: the mod saves them on every generation, run one on a size where this monument appears.",
+    zFitNeedPreview: "Where it can stand needs the terrain preview.", zFitWait: "Checking spots…",
+    zFitAbout: "{0} · group {1} · tier {2}",
+    zFitStats: "In the zone: by the rules {0}% · only Relaxed {1}% · only Force {2}%", zWhy: "Rejected for: {0}",
+    zVerdictOk: "Strict will do: the game finds a spot here.", zVerdictRelaxed: "The game's rules allow no spot here: Relaxed places it, or move the zone.",
+    zVerdictForce: "Water or steep ground everywhere: only Force, the ground under it gets flattened.", zSetMode: "Set {0}",
+    zOverlap: "Overlaps: {0}",
+    zGenerated: "Monuments of the generated map ({0})", zGeneratedNone: "Monuments: no generated map with this size and seed",
+    zFitNote: "A forecast from the terrain preview, any rotation. Rivers, roads, rails and monuments placed earlier aren't known yet and can still take a spot; the log says what happened.",
+    zF0: "fits the rules", zF1: "fits with the game's looser tries (fewer corners on its tier or the next tier)", zF2: "biome or topology of its group",
+    zF3: "wrong tier", zF4: "the prefab's own filter", zF5: "ground too uneven", zF6: "needs the sea", zF7: "in the water",
+    lyOpen: "Layers", lyTitle: "Layers", lyMap: "Map", lyGrid: "Grid", lyTiers: "Tiers", lyBiomes: "Biomes", lySpawns: "Player spawns", lyOres: "Ore spawns",
+    lyMonuments: "Monuments", lyTopology: "Topology", lyOpacity: "Opacity", lyLoading: "Loading layers…", lyHover: "Point at the map to see what's there.",
+    lyNone: "No layers for this map: it was generated before they existed or with Save layers off.", lySpawnYes: "players spawn here", lyOre: "ore density {0}%",
   },
   ru: {
     subtitleEmbedded: "Значения с последнего запуска сервера, {0}", subtitleFile: "Файл: {0}", subtitleApi: "Лаунчер · {0}",
@@ -538,10 +579,31 @@ const UI = {
     hmDraw: "Нарисовать…", hmDrawMap: "Нарисовать карту", hmTitle: "Рисование рельефа",
     hmHelp: "Левая кнопка рисует выбранным инструментом, правая (или Shift) — опускает. Синее — море, песок — берег, дальше трава, скалы и снег наверху. При сохранении рисунок подгоняется под Rust: океан по краю карты, плавные склоны, мелкий рельеф.",
     hmRaise: "Поднять", hmLower: "Опустить", hmSmooth: "Сгладить", hmFlatten: "Выровнять", hmLand: "Суша", hmSea: "Море",
-    hmBrush: "Кисть", hmStrength: "Сила", hmBrushM: "≈ {0} м на карте", hmHeight: "Высота: {0} м", hmUndo: "Отменить",
+    hmBrush: "Кисть", hmStrength: "Сила", hmBrushM: "≈ {0} м на карте", hmHeight: "Высота: {0} м", hmHeightMap: "Высота: {0} м, на карте {1} м", hmUndo: "Отменить",
+    hmShape: "Карточка «Форма суши» меняет рисунок поверх: {0}. Цвета показывают результат, кисти «Суша» и «Море» это учитывают.", hmShapeOff: "Показать без формы суши",
+    hmLevel: "уровень суши {0} м", hmMountain: "горы ×{0}", hmBeach: "плоские пляжи {0} м", hmShelf: "мелководье {0} м",
     hmStart: "Начать с:", hmIsland: "Остров", hmRandom: "Случайно", hmEmpty: "Море",
     hmDetail: "Добавить мелкий рельеф", hmName: "Файл", hmPreview: "Превью с биомами", hmSave: "Сохранить", hmGenerate: "Сохранить и сгенерировать",
     hmSaved: "{0} сохранён в heightmaps/ и выбран картой высот",
+    zPick: "Выбрать на карте", zTitle: "Зона на карте", zSummary: "{0}, {1} · радиус {2} м", zPoint: "{0}, {1} · ровно в точке",
+    zHelp: "Кликните или тяните по карте, чтобы сдвинуть центр, колесо мыши меняет радиус. Радиус 0 ставит монумент ровно в точку. Карта — превью рельефа этого размера и сида.",
+    zCenter: "Центр {0}, {1} · клетка {2}", zRadius: "Радиус, м", zApply: "Применить", zNoPreview: "Превью рельефа нет ({0}): показана только сетка.",
+    zMode: "Режим", zPrefab: "Префаб", zOthers: "Другие зоны", zFitLayer: "Где может встать", zHeight: "высота {0} м",
+    zFitNoPrefab: "Сначала впишите префаб: тогда карта покажет, где он может встать.",
+    zFitUnknown: "Требования «{0}» пока неизвестны: мод запоминает их при каждой генерации, запустите одну на размере, где этот монумент есть.",
+    zFitNeedPreview: "Чтобы показать, где он может встать, нужно превью рельефа.", zFitWait: "Проверяю места…",
+    zFitAbout: "{0} · группа {1} · тир {2}",
+    zFitStats: "В зоне: по правилам {0}% · только Relaxed {1}% · только Force {2}%", zWhy: "Мешает: {0}",
+    zVerdictOk: "Хватит Strict: игра найдёт здесь место.", zVerdictRelaxed: "По правилам игры места здесь нет: поставит Relaxed, или сдвиньте зону.",
+    zVerdictForce: "Везде вода или крутой склон: только Force, земля под ним выровняется.", zSetMode: "Поставить {0}",
+    zOverlap: "Пересекается: {0}",
+    zGenerated: "Монументы сгенерированной карты ({0})", zGeneratedNone: "Монументы: нет сгенерированной карты с этим размером и сидом",
+    zFitNote: "Прогноз по превью рельефа, с любым поворотом. Реки, дороги, рельсы и монументы, поставленные раньше, ещё неизвестны и могут занять место; что вышло — в логе.",
+    zF0: "подходит по правилам", zF1: "подходит с ослаблениями игры (меньше углов на своём тире или соседний тир)", zF2: "биом или топология группы",
+    zF3: "не тот тир", zF4: "собственный фильтр префаба", zF5: "слишком неровно", zF6: "нужно море", zF7: "в воде",
+    lyOpen: "Слои", lyTitle: "Слои", lyMap: "Карта", lyGrid: "Сетка", lyTiers: "Тиры", lyBiomes: "Биомы", lySpawns: "Спавны игроков", lyOres: "Спавны руды",
+    lyMonuments: "Монументы", lyTopology: "Топология", lyOpacity: "Прозрачность", lyLoading: "Загружаю слои…", lyHover: "Наведите на карту, чтобы увидеть, что там.",
+    lyNone: "У этой карты нет слоёв: она сгенерирована до их появления или с выключенным «Сохранять слои».", lySpawnYes: "здесь спавнятся игроки", lyOre: "плотность руды {0}%",
   },
 };
 
@@ -852,6 +914,11 @@ function fieldRow(key, node, obj, onChange, ctx) {
       label.append(hint);
       draw();
     }
+    if (suggest === "allPrefabs") {
+      const id = "prefabs-" + Math.random().toString(36).slice(2);
+      input.setAttribute("list", id);
+      control.append(h("datalist", { id }, [...new Set(Object.values(S.extra.prefabs || {}).flat())].sort().map(n => h("option", { value: n }))));
+    }
     if (suggest === "customFiles") {
       const files = S.extra.files?.custom || [];
       const id = "files-" + Math.random().toString(36).slice(2);
@@ -1073,6 +1140,7 @@ function renderFields(node, obj, onAnyChange, rowsCard, ctx) {
     else (target || fields).append(el);
   }
   if (rowsCard && !rows.childElementCount) fields.firstElementChild.remove();
+  if (node["x-zone"]) fields.prepend(zoneRow(node, obj, fields, notify));
   applyMaster();
   return fields;
 }
@@ -1702,8 +1770,9 @@ function hmColor(v) {
   return stops.at(-1)[1];
 }
 
-// Ocean at the map edge, brush marks smoothed, fine relief: what Rust needs from a hand-drawn map
-function hmAdapt(src, detail) {
+// Ocean at the map edge, brush marks smoothed, fine relief: what Rust needs from a hand-drawn map.
+// coast: the drawn height that ends up at sea level on the map (minus the land level of the land shape card)
+function hmAdapt(src, detail, coast = 0) {
   const n = HM_N, out = Float32Array.from(src), tmp = new Float32Array(n * n);
   for (let pass = 0; pass < 2; pass++) {
     for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
@@ -1719,7 +1788,10 @@ function hmAdapt(src, detail) {
   const noise = hmNoise(1234567);
   for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
     const i = z * n + x, u = x / n, v = z / n;
-    if (detail && out[i] > 1) out[i] += noise(u * 3, v * 3) * Math.min(1, out[i] / 15) * 18;
+    if (detail && out[i] > coast + 1) out[i] += noise(u * 3, v * 3) * Math.min(1, (out[i] - coast) / 15) * 18;
+    // The blur mustn't move the coastline: a thin strip of low land next to deep sea would sink under the average
+    if (src[i] > coast && out[i] < coast + 0.5) out[i] = Math.max(coast + 0.5, Math.min(src[i], coast + 1.5));
+    else if (src[i] <= coast && out[i] > coast - 0.3) out[i] = coast - 0.3;
     // The outer 3% is deep sea, fading into the drawing over the next 4%
     const edge = Math.min(u, v, 1 - u, 1 - v), t = Math.max(0, Math.min(1, (edge - 0.03) / 0.04));
     const k = t * t * (3 - 2 * t);
@@ -1799,16 +1871,29 @@ function openPainter() {
   const readout = h("span", { class: "hm-readout" }, "—");
   const first = gen.runs[0] || { size: 4000, seed: randomSeed() };
   let size = pv.size ?? first.size, seed = pv.seed ?? first.seed;
+  const num = (name, d) => Number(setting("Generator.LandShape." + name) ?? d) || 0;
+  const level = num("LandLevel", 0), mountain = num("MountainHeight", 1) || 1, beach = num("BeachHeight", 0), shelf = num("ShelfDepth", 0);
+  const shaped = level !== 0 || mountain !== 1 || beach > 0 || shelf > 0;
+  let withShape = shaped && !store.get("hmShapeOff", false);
+  // HeightShape.Apply without the map edge fade (the edge is ocean anyway)
+  const onMap = v => {
+    v += level;
+    if (v > 0) { v *= mountain; if (beach > 0 && v < beach) v = v * v / beach; }
+    else if (shelf > 0 && v > -shelf) v = -v * v / shelf;
+    return v;
+  };
+  // Drawn heights the land and sea brushes go to, so they're land and sea on the map
+  const landTo = Math.max(6, 6 - level), seaTo = Math.min(-25, -25 - level);
 
   const draw = () => {
     const d = image.data;
     for (let y = 0; y < n; y++) {
       const z = n - 1 - y;
       for (let x = 0; x < n; x++) {
-        const i = z * n + x, v = hm[i];
+        const i = z * n + x, v = withShape ? onMap(hm[i]) : hm[i];
         let [r, g, b] = hmColor(v);
         if (v > 0) {
-          const dx = (x < n - 1 ? hm[i + 1] : v) - v, dz = (z < n - 1 ? hm[i + n] : v) - v;
+          const dx = (x < n - 1 ? hm[i + 1] : hm[i]) - hm[i], dz = (z < n - 1 ? hm[i + n] : hm[i]) - hm[i];
           const light = 1 + Math.max(-0.45, Math.min(0.35, (-dx + dz) * 0.12));
           r *= light; g *= light; b *= light;
         }
@@ -1838,8 +1923,8 @@ function openPainter() {
       const f = Math.pow(1 - d2 / r2, 2), i = z * n + x;
       if (mode === "raise") hm[i] += k * f;
       else if (mode === "lower") hm[i] -= k * f;
-      else if (mode === "land") hm[i] += (Math.max(hm[i], 6) - hm[i]) * Math.min(1, f * k / 4);
-      else if (mode === "sea") hm[i] += (Math.min(hm[i], -25) - hm[i]) * Math.min(1, f * k / 4);
+      else if (mode === "land") hm[i] += (Math.max(hm[i], landTo) - hm[i]) * Math.min(1, f * k / 4);
+      else if (mode === "sea") hm[i] += (Math.min(hm[i], seaTo) - hm[i]) * Math.min(1, f * k / 4);
       else if (mode === "flatten") hm[i] += (flatTo - hm[i]) * Math.min(1, f * k / 10);
       else if (mode === "smooth" && x > 0 && z > 0 && x < n - 1 && z < n - 1) {
         const avg = (src[i - 1] + src[i + 1] + src[i - n] + src[i + n] + src[i - n - 1] + src[i - n + 1] + src[i + n - 1] + src[i + n + 1] + src[i]) / 9;
@@ -1875,7 +1960,10 @@ function openPainter() {
     Object.assign(cursor.style, { display: "block", width: `${tool.size * 2 * px}px`, height: `${tool.size * 2 * px}px`,
       left: `${e.clientX - rect.left - tool.size * px}px`, top: `${e.clientY - rect.top - tool.size * px}px` });
     const xi = Math.floor(cx), zi = Math.floor(cz);
-    if (xi >= 0 && zi >= 0 && xi < n && zi < n) readout.textContent = t("hmHeight", Math.round(hm[zi * n + xi]));
+    if (xi >= 0 && zi >= 0 && xi < n && zi < n) {
+      const v = hm[zi * n + xi];
+      readout.textContent = shaped ? t("hmHeightMap", Math.round(v), Math.round(onMap(v))) : t("hmHeight", Math.round(v));
+    }
     if (painting) stroke(e);
   });
   const end = () => { if (painting) { painting = false; hmSaveDraft(hm); } };
@@ -1909,7 +1997,7 @@ function openPainter() {
     let file = name.value.trim() || "drawn.png";
     if (!/\.png$/i.test(file)) file += ".png";
     store.set("hmName", file);
-    const blob = await hmPng(hmAdapt(hm, detail.checked));
+    const blob = await hmPng(hmAdapt(hm, detail.checked, -level));
     const res = await fetch("/api/heightmap?name=" + encodeURIComponent(file), { method: "PUT", body: blob, headers: { "X-CG": "1" } });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || res.statusText);
@@ -1947,6 +2035,12 @@ function openPainter() {
     h("div", { class: "hm-stage" }, canvas, cursor),
     h("div", { class: "hm-side" },
       h("p", { class: "pv-note" }, t("hmHelp")),
+      shaped ? h("p", { class: "pv-note", style: "color:var(--warn, #c98a00)" }, t("hmShape", [
+        level ? t("hmLevel", (level > 0 ? "+" : "") + level) : null, mountain !== 1 ? t("hmMountain", mountain) : null,
+        beach > 0 ? t("hmBeach", beach) : null, shelf > 0 ? t("hmShelf", shelf) : null].filter(Boolean).join(", "))) : null,
+      shaped ? h("label", { class: "pv-row", style: "font-size:12.5px; color:var(--muted)" },
+        h("span", { class: "switch" }, h("input", { type: "checkbox", checked: !withShape, onchange: e => { withShape = !e.target.checked; store.set("hmShapeOff", !withShape); draw(); } }), h("span")),
+        t("hmShapeOff")) : null,
       toolChips,
       slider(t("hmBrush"), "size", 3, 90), sizeLabel,
       slider(t("hmStrength"), "strength", 1, 20),
@@ -1970,6 +2064,606 @@ function openPainter() {
   new MutationObserver((_, obs) => { if (!overlay?.isConnected) { window.removeEventListener("keydown", keys); hmSaveDraft(hm); obs.disconnect(); } }).observe(document.body, { childList: true });
   updateLabels();
   draw();
+}
+
+/* ---------- zone on the map ---------- */
+// Rust's map grid: 146.3 m cells, letters from the west, numbers from the north starting at 0
+const RUST_CELL = 146.3;
+function gridCell(size, x, z) {
+  const col = Math.floor((x + size / 2) / RUST_CELL), row = Math.floor((size / 2 - z) / RUST_CELL);
+  if (col < 0 || row < 0 || x > size / 2 || z < -size / 2) return "—";
+  const letters = col < 26 ? String.fromCharCode(65 + col) : String.fromCharCode(64 + Math.floor(col / 26)) + String.fromCharCode(65 + col % 26);
+  return letters + row;
+}
+function drawGrid(ctx, n, size, color) {
+  const cell = RUST_CELL / size * n, count = Math.floor(size / RUST_CELL);
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i <= count; i++) { const p = Math.round(i * cell) + 0.5; ctx.moveTo(p, 0); ctx.lineTo(p, n); ctx.moveTo(0, p); ctx.lineTo(n, p); }
+  ctx.stroke();
+  if (cell >= 22) {
+    ctx.fillStyle = color; ctx.font = `600 ${Math.max(8, Math.min(12, cell / 4))}px system-ui, sans-serif`; ctx.textBaseline = "top";
+    for (let c = 0; c < count; c++) for (let r = 0; r < count; r++)
+      ctx.fillText(gridCell(size, (c + 0.5) * RUST_CELL - size / 2, size / 2 - (r + 0.5) * RUST_CELL), c * cell + 2, r * cell + 2);
+  }
+  ctx.restore();
+}
+
+// "Pick on the map" above the X, Z and Radius rows of a zone (custom monument Zone, monument positions)
+function zoneRow(node, obj, fields, onChange) {
+  const key = name => keyOf(node, name) || name;
+  const value = name => Number(obj[key(name)] ?? node.properties[key(name)]?.default ?? 0) || 0;
+  const label = h("span", { class: "hint", style: "margin:0" });
+  const hasMode = keyOf(node, "Mode") !== undefined;
+  const update = () => label.textContent = value("Radius") > 0 ? t("zSummary", Math.round(value("X")), Math.round(value("Z")), Math.round(value("Radius"))) : t("zPoint", Math.round(value("X")), Math.round(value("Z")));
+  // Through the row's own input when it's on the page, so its "changed" mark and checks follow
+  const setField = (name, v) => {
+    const k = key(name);
+    const input = fields.querySelector(`:scope > .row[data-key="${CSS.escape(k)}"] :is(input, select)`);
+    if (!input) { obj[k] = v; changed(); onChange && onChange(); return; }
+    if (input.type === "checkbox") { input.checked = !!v; input.dispatchEvent(new Event("change", { bubbles: true })); }
+    else if (input.tagName === "SELECT") { input.value = v; input.dispatchEvent(new Event("change", { bubbles: true })); }
+    else { input.value = v; input.dispatchEvent(new Event("input", { bubbles: true })); }
+  };
+  update();
+  return h("div", { class: "zone-row" },
+    h("button", { type: "button", class: "btn small", onclick: () => openZonePicker({ x: value("X"), z: value("Z"), r: value("Radius") }, zone => {
+      setField("X", zone.x); setField("Z", zone.z); setField("Radius", zone.r);
+      if (hasMode && zone.mode) setField("Mode", zone.mode);
+      // A custom monument's zone has its own switch: picking a place means using it
+      if (node.properties[key("Enabled")] && keyOf(node, "Prefab") === undefined && obj[key("Enabled")] !== true) setField("Enabled", true);
+      update();
+    }, { prefab: keyOf(node, "Prefab") !== undefined ? obj[key("Prefab")] ?? "" : null, mode: hasMode ? obj[key("Mode")] ?? node.properties[key("Mode")]?.default ?? "Strict" : undefined, self: obj }) }, "📍 " + t("zPick")), label);
+}
+
+// Topology bits (TerrainTopology) and biomes (TerrainBiome, bit = 1 << index), as the game has them
+const TOPOLOGY = { Field: 1, Cliff: 2, Summit: 4, Beachside: 8, Beach: 16, Forest: 32, Forestside: 64, Ocean: 128, Oceanside: 256, Decor: 512,
+  Monument: 1024, Road: 2048, Roadside: 4096, Swamp: 8192, River: 16384, Riverside: 32768, Lake: 65536, Lakeside: 131072, Offshore: 262144,
+  Rail: 524288, Railside: 1048576, Building: 2097152, Cliffside: 4194304, Mountain: 8388608, Clutter: 16777216, Alt: 33554432,
+  Tier0: 67108864, Tier1: 134217728, Tier2: 268435456, Mainland: 536870912, Hilltop: 1073741824 };
+const BIOMES = ["Arid", "Temperate", "Tundra", "Arctic", "Jungle"];
+
+// Every zone in the config: monument positions and custom monuments with their zone on
+function configZones() {
+  const out = [];
+  const pos = locate("Monuments.Positions");
+  if (pos && Array.isArray(pos.obj[pos.key])) {
+    const node = pos.node.items;
+    const v = (o, n, d) => o[keyOf(node, n)] ?? o[n] ?? d;
+    for (const o of pos.obj[pos.key]) if (o && v(o, "Enabled", true) && String(v(o, "Prefab", "")).trim())
+      out.push({ obj: o, name: String(v(o, "Prefab")).trim(), x: +v(o, "X", 0) || 0, z: +v(o, "Z", 0) || 0, r: +v(o, "Radius", 0) || 0 });
+  }
+  const cm = locate("CustomMonuments.List");
+  if (cm && Array.isArray(cm.obj[cm.key])) {
+    const node = cm.node.items, zk = keyOf(node, "Zone") || "Zone", zn = node.properties?.[zk];
+    const v = (o, nd, n, d) => o?.[keyOf(nd, n)] ?? o?.[n] ?? d;
+    for (const o of cm.obj[cm.key]) {
+      const zone = o?.[zk];
+      if (!zone || !v(o, node, "Enabled", true) || !v(zone, zn, "Enabled", false)) continue;
+      out.push({ obj: zone, custom: true, name: String(v(o, node, "Name", "") || v(o, node, "File", "") || "custom"),
+        x: +v(zone, zn, "X", 0) || 0, z: +v(zone, zn, "Z", 0) || 0, r: +v(zone, zn, "Radius", 0) || 0 });
+    }
+  }
+  return out;
+}
+
+/* ---------- where a monument can stand ---------- */
+// The terrain preview's grids (heights, topology, biomes) and the checks of the game's TryFindSpawn that depend on the
+// terrain alone, with the prefab's requirements the mod saves on every generation (CustomGenerator.monuments.json).
+// Codes, best first: 0-1 the game places it, 2-4 only Mode Relaxed, 5-7 only Force
+const FIT = { ok: 0, loose: 1, filter: 2, tier: 3, prefabFilter: 4, uneven: 5, water: 6, wet: 7 };
+const FIT_COLORS = [[46, 204, 85], [166, 216, 74], [240, 160, 48], [240, 160, 48], [240, 160, 48], [224, 72, 72], [224, 72, 72], [224, 72, 72]];
+
+async function decodeGrids(size, g) {
+  const G = { size, res: g.res, pools: new Map() };
+  const hb = await unpackGzip(g.height);
+  G.h = Float32Array.from(new Int16Array(hb.buffer, 0, hb.byteLength >> 1), v => v / 10);
+  if (g.topology) { G.topo = new Int32Array((await unpackGzip(g.topology)).buffer); G.topoRes = g.topologyRes; }
+  if (g.biome) { G.biome = await unpackGzip(g.biome); G.biomeRes = g.biomeRes; }
+  return G;
+}
+
+// TerrainHeightMap.GetHeight: bilinear over res - 1 intervals
+function gridHeight(G, x, z) {
+  const n = G.res - 1, r = G.res, h = G.h;
+  const u = Math.max(0, Math.min(n, (x + G.size / 2) / G.size * n)), v = Math.max(0, Math.min(n, (z + G.size / 2) / G.size * n));
+  const x0 = Math.min(n - 1, Math.floor(u)), z0 = Math.min(n - 1, Math.floor(v)), fx = u - x0, fz = v - z0;
+  const a = h[z0 * r + x0], b = h[z0 * r + x0 + 1], c = h[(z0 + 1) * r + x0], d = h[(z0 + 1) * r + x0 + 1];
+  return (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
+}
+const gridIndex = (G, res, x, z) =>
+  Math.min(res - 1, Math.max(0, Math.floor((z + G.size / 2) / G.size * res))) * res + Math.min(res - 1, Math.max(0, Math.floor((x + G.size / 2) / G.size * res)));
+const gridTopo = (G, x, z) => G.topo ? G.topo[gridIndex(G, G.topoRes, x, z)] : 0;
+const gridBiome = (G, x, z) => G.biome ? G.biome[gridIndex(G, G.biomeRes, x, z)] : 1;
+function gridTopoRadius(G, x, z, radius) {
+  if (!(radius > 0) || !G.topo) return gridTopo(G, x, z);
+  const step = Math.max(G.size / G.topoRes, radius / 6);
+  let bits = 0;
+  for (let dz = -radius; dz <= radius; dz += step) for (let dx = -radius; dx <= radius; dx += step) bits |= gridTopo(G, x + dx, z + dz);
+  return bits;
+}
+// Lowest and highest height within a square around each point (TerrainAnchor.Radius), cached per radius
+function gridRange(G, x, z, radius) {
+  const n = G.res - 1, r = G.res, k = Math.max(1, Math.ceil(radius / (G.size / n)));
+  let p = G.pools.get(k);
+  if (!p) {
+    const src = G.h, rowMin = new Float32Array(src.length), rowMax = new Float32Array(src.length), mn = new Float32Array(src.length), mx = new Float32Array(src.length);
+    for (let j = 0; j < r; j++) for (let i = 0; i < r; i++) {
+      let a = Infinity, b = -Infinity;
+      for (let q = Math.max(0, i - k), e = Math.min(n, i + k); q <= e; q++) { const v = src[j * r + q]; if (v < a) a = v; if (v > b) b = v; }
+      rowMin[j * r + i] = a; rowMax[j * r + i] = b;
+    }
+    for (let j = 0; j < r; j++) for (let i = 0; i < r; i++) {
+      let a = Infinity, b = -Infinity;
+      for (let q = Math.max(0, j - k), e = Math.min(n, j + k); q <= e; q++) { const o = q * r + i; if (rowMin[o] < a) a = rowMin[o]; if (rowMax[o] > b) b = rowMax[o]; }
+      mn[j * r + i] = a; mx[j * r + i] = b;
+    }
+    G.pools.set(k, p = { mn, mx });
+  }
+  const i = Math.round(Math.max(0, Math.min(n, (x + G.size / 2) / G.size * n))), j = Math.round(Math.max(0, Math.min(n, (z + G.size / 2) / G.size * n)));
+  return [p.mn[j * r + i], p.mx[j * r + i]];
+}
+
+// SpawnFilter.GetFactor without the splat and the placement map
+function filterPasses(G, f, x, z, radius = 0) {
+  if (!f) return true;
+  if (f.any !== -1 || f.all || f.not) {
+    const bits = gridTopoRadius(G, x, z, radius);
+    if (f.any !== -1 && !(bits & f.any)) return false;
+    if (f.not && (bits & f.not)) return false;
+    if (f.all && (bits & f.all) !== f.all) return false;
+  }
+  if (f.biome && f.biome !== -1 && !((1 << gridBiome(G, x, z)) & f.biome)) return false;
+  return true;
+}
+const tierMask = tier => (tier & 1 ? TOPOLOGY.Tier0 : 0) | (tier & 2 ? TOPOLOGY.Tier1 : 0) | (tier & 4 ? TOPOLOGY.Tier2 : 0);
+
+// One spot at one rotation: the first thing the game would reject it for
+function fitAt(G, P, x, z, yaw) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), [sx, sy, sz] = P.scale || [1, 1, 1];
+  const rot = p => [p[0] * sx * c + p[2] * sz * s, p[1] * sy, -p[0] * sx * s + p[2] * sz * c];
+  const f = P.filter;
+  let rule = filterPasses(G, f, x, z) ? 0 : FIT.filter;
+  if (!rule) for (const pf of P.filters || []) { const v = rot(pf.p); if (!filterPasses(G, pf.f, x + v[0], z + v[2], pf.r)) { rule = FIT.prefabFilter; break; } }
+
+  // TerrainAnchor: each anchor allows a height range, the monument goes to their average inside the common range
+  let y = gridHeight(G, x, z);
+  if (P.anchors?.length) {
+    let sum = 0, lo = -Infinity, hi = Infinity;
+    for (const a of P.anchors) {
+      const v = rot(a.p), px = x + v[0], pz = z + v[2];
+      if (!rule && !filterPasses(G, f, px, pz)) rule = FIT.filter;
+      const ground = gridHeight(G, px, pz), ext = a.ext * sy, off = a.off * sy;
+      let mn = ground - off - ext, mx = ground - off + ext;
+      if (a.r > 0) { const [low, high] = gridRange(G, px, pz, a.r); mn = Math.max(mn, high - off - ext); mx = Math.min(mx, low - off + ext); }
+      sum += ground - v[1]; lo = Math.max(lo, mn - v[1]); hi = Math.min(hi, mx - v[1]);
+      if (hi < lo) return FIT.uneven;
+    }
+    if (hi > 1 && lo < 1) lo = 1;
+    y = Math.max(lo, Math.min(hi, sum / P.anchors.length));
+  }
+
+  // MonumentInfo.CheckPlacement: corners of its bounds on its tier; fewer corners or the next tier only in the game's later tries
+  const [bx, bz, ex, ez] = P.bounds || [0, 0, 0, 0];
+  const own = tierMask(P.tier), near = tierMask((P.tier | P.tier << 1 | P.tier >> 1) & 7);
+  let onOwn = 0, onNear = 0, dry = 0;
+  for (const [i, j] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+    const v = rot([bx + i * ex, 0, bz + j * ez]), bits = gridTopo(G, x + v[0], z + v[2]);
+    if (bits & own) onOwn++;
+    if (bits & near) onNear++;
+    if (gridHeight(G, x + v[0], z + v[2]) > 0) dry++;
+  }
+  const tier = !P.tier ? 0 : onOwn >= 3 ? 0 : onOwn >= 1 || onNear >= 3 ? FIT.loose : FIT.tier;
+
+  for (const ck of P.checks || []) {
+    const v = ck.rot ? rot(ck.p) : [ck.p[0] * sx, ck.p[1] * sy, ck.p[2] * sz], px = x + v[0], pz = z + v[2], py = y + v[1];
+    if (!rule && !filterPasses(G, f, px, pz)) rule = FIT.filter;
+    const ground = gridHeight(G, px, pz);
+    if (py - ck.ext > ground || py + ck.ext < ground) return FIT.uneven;
+  }
+  for (const w of P.water || []) { const v = w.rot ? rot(w.p) : [0, w.p[1] * sy, 0]; if (y + v[1] > 0) return FIT.water; }
+  const broken = rule || (tier === FIT.tier ? FIT.tier : 0);
+  // Not something the game checks, but what Relaxed keeps: a monument without water points stays on land
+  if (broken && !(P.water || []).length && (gridHeight(G, x, z) < 0.5 || dry < 3)) return FIT.wet;
+  return broken || tier;
+}
+
+async function fitMap(G, P, A, progress) {
+  const out = new Uint8Array(A * A), cell = G.size / A, yaws = [0, 90, 180, 270].map(d => (d + (P.yaw || 0)) * Math.PI / 180);
+  for (let j = 0; j < A; j++) {
+    const z = (j + 0.5) * cell - G.size / 2;
+    for (let i = 0; i < A; i++) {
+      const x = (i + 0.5) * cell - G.size / 2;
+      let best = 255;
+      for (const yaw of yaws) { const code = fitAt(G, P, x, z, yaw); if (code < best) best = code; if (!best) break; }
+      out[j * A + i] = best;
+    }
+    if (j % 12 === 11) { progress?.(j / A); await new Promise(r => setTimeout(r)); }
+  }
+  return out;
+}
+
+// ctx: { prefab, mode, self } — the prefab to check spots for (monument positions), the zone's mode, its own config object
+function openZonePicker(start, apply, ctx = {}) {
+  const N = 720, A = 200;
+  const first = gen.runs[0] || { size: 4000, seed: randomSeed() };
+  let size = pv.size ?? first.size, seed = pv.seed ?? first.seed;
+  let x = start.x, z = start.z, r = start.r, mode = ctx.mode || "Strict";
+  let G = null, fit = null, fitFor = null, loadId = 0, placedBefore = null;
+  const on = new Set(store.get("zpLayers", ["fit", "others", "generated"]));
+
+  const img = h("img", { alt: "", hidden: true });
+  const layers = h("canvas", { width: 1, height: 1 });
+  const canvas = h("canvas", { width: N, height: N });
+  const ctx2 = canvas.getContext("2d");
+  const stage = h("div", { class: "zp-stage" }, img, layers, canvas);
+  const status = h("p", { class: "pv-note" });
+  const readout = h("span", { class: "hm-readout" });
+  const hover = h("p", { class: "ly-hover", style: "white-space:pre-line" }, t("lyHover"));
+  const fitBox = h("div", { class: "zp-fit" });
+  const num = (v, oninput, extra) => h("input", { type: "number", value: Math.round(v), step: 10, style: "width:110px", oninput, ...extra });
+  const xIn = num(x, e => { x = Number(e.target.value) || 0; draw(); }, { "aria-label": "X" });
+  const zIn = num(z, e => { z = Number(e.target.value) || 0; draw(); }, { "aria-label": "Z" });
+  const rIn = num(r, e => { r = Math.max(0, Number(e.target.value) || 0); rSlider.value = r; draw(); }, { min: 0, "aria-label": t("zRadius") });
+  const rSlider = h("input", { type: "range", min: 0, max: 1500, step: 10, value: r, oninput: e => { r = Number(e.target.value); rIn.value = r; draw(); } });
+  const toPx = v => (v + size / 2) / size * N;
+  const others = configZones().filter(o => o.obj !== ctx.self);
+
+  // The prefab's requirements: every catalog name that has the rule's text, the user picks one when there are several
+  const catalog = S.extra.monumentCatalog || {};
+  const query = String(ctx.prefab || "").trim().toLowerCase();
+  const matches = query ? Object.keys(catalog).filter(n => n.toLowerCase().includes(query)).sort() : [];
+  let prefab = matches[0] || null;
+
+  const draw = () => {
+    ctx2.clearRect(0, 0, N, N);
+    drawGrid(ctx2, N, size, "rgba(0,0,0,.28)");
+    ctx2.save();
+    if (on.has("generated") && placedBefore) for (const m of placedBefore) {
+      const mx = toPx(m.x), my = N - toPx(m.z);
+      ctx2.fillStyle = { safe: "#46be5a", custom: "#a55fe1", small: "#ebe6d7" }[m.kind] || "#eb7828";
+      ctx2.strokeStyle = "rgba(0,0,0,.7)"; ctx2.lineWidth = 1.5;
+      ctx2.beginPath(); ctx2.arc(mx, my, 4, 0, Math.PI * 2); ctx2.fill(); ctx2.stroke();
+      ctx2.font = "500 11px system-ui, sans-serif"; ctx2.textAlign = "left"; ctx2.lineWidth = 3; ctx2.strokeStyle = "rgba(0,0,0,.7)"; ctx2.fillStyle = "#fff";
+      ctx2.strokeText(m.name, mx + 6, my + 4); ctx2.fillText(m.name, mx + 6, my + 4);
+    }
+    if (on.has("others")) for (const o of others) {
+      const ox = toPx(o.x), oy = N - toPx(o.z), orr = o.r / size * N;
+      ctx2.setLineDash([6, 4]); ctx2.lineWidth = 2; ctx2.strokeStyle = o.custom ? "#c792ff" : "#7fd3ff"; ctx2.fillStyle = o.custom ? "rgba(199,146,255,.14)" : "rgba(127,211,255,.14)";
+      ctx2.beginPath(); ctx2.arc(ox, oy, Math.max(orr, 4), 0, Math.PI * 2); if (orr > 0) ctx2.fill(); ctx2.stroke();
+      ctx2.setLineDash([]);
+      ctx2.font = "600 12px system-ui, sans-serif"; ctx2.textAlign = "center"; ctx2.lineWidth = 3; ctx2.strokeStyle = "rgba(0,0,0,.75)"; ctx2.fillStyle = "#fff";
+      ctx2.strokeText(o.name, ox, oy - Math.max(orr, 4) - 5); ctx2.fillText(o.name, ox, oy - Math.max(orr, 4) - 5);
+    }
+    const cx = toPx(x), cy = N - toPx(z), pr = r / size * N;
+    if (pr > 0) {
+      ctx2.beginPath(); ctx2.arc(cx, cy, pr, 0, Math.PI * 2);
+      ctx2.fillStyle = on.has("fit") && fit ? "rgba(255, 196, 61, .06)" : "rgba(255, 196, 61, .22)"; ctx2.fill();
+      ctx2.lineWidth = 2; ctx2.strokeStyle = "#ffc43d"; ctx2.stroke();
+    }
+    ctx2.strokeStyle = "#000"; ctx2.lineWidth = 4;
+    ctx2.beginPath(); ctx2.moveTo(cx - 10, cy); ctx2.lineTo(cx + 10, cy); ctx2.moveTo(cx, cy - 10); ctx2.lineTo(cx, cy + 10); ctx2.stroke();
+    ctx2.strokeStyle = "#fff"; ctx2.lineWidth = 2; ctx2.stroke();
+    ctx2.restore();
+    readout.textContent = t("zCenter", Math.round(x), Math.round(z), gridCell(size, x, z));
+    summary();
+  };
+
+  // Tiers, biomes, topology and the fit map, painted once per change of the switches or the grids
+  const paintLayers = () => {
+    store.set("zpLayers", [...on]);
+    const showFit = on.has("fit") && fit, topoOn = G?.topo ? Object.entries(TOPOLOGY).filter(([n]) => on.has("t:" + n)) : [];
+    if (!G || (!showFit && !on.has("tiers") && !on.has("biomes") && !topoOn.length)) { layers.width = layers.height = 1; return; }
+    const R = G.topoRes || A;
+    layers.width = layers.height = R;
+    const lctx = layers.getContext("2d"), image = lctx.createImageData(R, R), d = image.data, cell = size / R;
+    const topoRgb = topoOn.map(([n, bit]) => [bit, hexRgb(TOPOLOGY_COLORS[n] || "#ff00ff")]);
+    const tiers = ["Tier0", "Tier1", "Tier2"].map(n => [TOPOLOGY[n], hexRgb(COLORS[n])]);
+    const biomes = BIOMES.map(n => hexRgb(BIOME_COLORS[n]));
+    for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) {
+      const wx = (i + 0.5) * cell - size / 2, wz = (j + 0.5) * cell - size / 2;
+      let cr = 0, cg = 0, cb = 0, ca = 0;
+      const over = (c, alpha) => { const k = alpha * (1 - ca); cr = (cr * ca + c[0] * k) / (ca + k); cg = (cg * ca + c[1] * k) / (ca + k); cb = (cb * ca + c[2] * k) / (ca + k); ca += k; };
+      if (showFit) { const code = fit[gridIndex(G, A, wx, wz)]; if (code !== FIT.wet || gridHeight(G, wx, wz) > -1) over(FIT_COLORS[code] || [0, 0, 0], code <= 1 ? 0.6 : 0.4); }
+      const bits = gridTopo(G, wx, wz);
+      for (const [bit, c] of topoRgb) if (bits & bit) over(c, 0.8);
+      if (on.has("tiers")) for (const [bit, c] of tiers) if (bits & bit) { over(c, 0.6); break; }
+      if (on.has("biomes")) over(biomes[gridBiome(G, wx, wz)] || [128, 128, 128], 0.6);
+      const o = ((R - 1 - j) * R + i) * 4;
+      d[o] = cr; d[o + 1] = cg; d[o + 2] = cb; d[o + 3] = ca * 255;
+    }
+    lctx.putImageData(image, 0, 0);
+  };
+
+  // What the zone holds: shares of the spots by what would place the monument there
+  const summary = () => {
+    if (!fit) { fill(fitBox, fitIntro()); return; }
+    const cell = size / A, counts = [0, 0, 0];
+    let total = 0;
+    const reasons = {};
+    const count = code => { counts[code <= 1 ? 0 : code <= 4 ? 1 : 2]++; total++; if (code > 1) reasons[code] = (reasons[code] || 0) + 1; };
+    if (r < cell) count(fit[gridIndex(G, A, x, z)]);
+    else for (let j = 0; j < A; j++) for (let i = 0; i < A; i++) {
+      const wx = (i + 0.5) * cell - size / 2, wz = (j + 0.5) * cell - size / 2;
+      if ((wx - x) ** 2 + (wz - z) ** 2 <= r * r) count(fit[j * A + i]);
+    }
+    const pctOf = v => total ? Math.round(v * 100 / total) : 0;
+    const verdict = counts[0] ? "zVerdictOk" : counts[1] ? "zVerdictRelaxed" : "zVerdictForce";
+    const need = counts[0] ? "Strict" : counts[1] ? "Relaxed" : "Force";
+    const top = Object.entries(reasons).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([code, n]) => `${t("zF" + code)} ${pctOf(n)}%`).join(", ");
+    const overlap = others.filter(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 1).map(o => o.name);
+    fill(fitBox, fitIntro(),
+      h("div", { class: "zp-bar" }, [0, 1, 2].map(k => h("span", { style: `width:${pctOf(counts[k])}%; background:rgb(${FIT_COLORS[[0, 2, 5][k]]})` }))),
+      h("p", { class: "pv-note", style: "margin:4px 0" }, t("zFitStats", pctOf(counts[0]), pctOf(counts[1]), pctOf(counts[2])) + (top ? "\n" + t("zWhy", top) : "")),
+      h("p", { class: "pv-note", style: `margin:4px 0; color:${counts[0] ? "var(--ok, #3fb950)" : "var(--warn, #c98a00)"}` }, t(verdict),
+        need !== "Strict" && mode !== need && !(need === "Relaxed" && mode === "Force")
+          ? h("button", { type: "button", class: "btn small", style: "margin-left:8px", onclick: () => { mode = need; modeSel.value = need; draw(); } }, t("zSetMode", need)) : null),
+      overlap.length ? h("p", { class: "pv-note", style: "margin:4px 0; color:var(--warn, #c98a00)" }, t("zOverlap", overlap.join(", "))) : null);
+  };
+  const fitIntro = () => {
+    if (!query) return h("p", { class: "pv-note" }, t("zFitNoPrefab"));
+    if (!prefab) return h("p", { class: "pv-note" }, t("zFitUnknown", ctx.prefab));
+    if (!G) return h("p", { class: "pv-note" }, t("zFitNeedPreview"));
+    const P = catalog[prefab];
+    return h("div", {},
+      matches.length > 1 ? h("label", { class: "pv-row", style: "font-size:12.5px" }, t("zPrefab"),
+        h("select", { onchange: e => { prefab = e.target.value; runFit(); } }, matches.map(n => h("option", { value: n, selected: n === prefab }, n)))) : null,
+      h("p", { class: "pv-note", style: "margin:4px 0" }, t("zFitAbout", prefab, P.group || "?", ["Tier0", "Tier1", "Tier2"].filter((n, i) => P.tier & (1 << i)).join("/") || "—")),
+      fit ? null : h("p", { class: "pv-note" }, t("zFitWait")));
+  };
+
+  const runFit = async () => {
+    fit = null; fitFor = null; draw(); paintLayers();
+    if (!G || !prefab) return;
+    const id = loadId, P = catalog[prefab];
+    const result = await fitMap(G, P, A);
+    if (id !== loadId) return;
+    fit = result; fitFor = prefab;
+    paintLayers(); draw();
+  };
+
+  const load = async () => {
+    const id = ++loadId;
+    G = null; fit = null; paintLayers(); draw();
+    if (!API) { status.textContent = t("zNoPreview", "no launcher"); return; }
+    status.textContent = "…";
+    try {
+      const d = await api("POST", "/api/preview", JSON.stringify({ ...previewParams(size, seed), grids: true }));
+      if (id !== loadId) return;
+      img.src = d.image; img.hidden = false;
+      status.textContent = `${size} / ${seed} · ${t("pvLand")} ${d.land}%`;
+      if (d.grids) G = await decodeGrids(size, d.grids);
+      if (id !== loadId) return;
+      // A map already generated with this size and seed: its monuments, so a zone isn't put on one placed earlier
+      placedBefore = null;
+      try {
+        const maps = await api("GET", "/api/maps");
+        const m = (maps || []).find(x => x.layers && new RegExp(`(^|[^0-9])${size}_${seed}\\.map$`).test(x.file));
+        if (m) placedBefore = ((await (await fetch(fileUrl(m.layers))).json()).monuments || []).filter(x => x.kind !== "hidden");
+      } catch { }
+      if (id !== loadId) return;
+      fillToggles(); paintLayers(); draw();
+      runFit();
+    } catch (e) { if (id === loadId) { img.hidden = true; status.textContent = t("zNoPreview", e.message); } }
+  };
+
+  const moveTo = e => {
+    const rect = canvas.getBoundingClientRect();
+    const half = size / 2;
+    x = Math.round(Math.max(-half, Math.min(half, (e.clientX - rect.left) / rect.width * size - half)));
+    z = Math.round(Math.max(-half, Math.min(half, half - (e.clientY - rect.top) / rect.height * size)));
+    xIn.value = x; zIn.value = z; draw();
+  };
+  const showHover = e => {
+    const rect = canvas.getBoundingClientRect();
+    const wx = Math.round((e.clientX - rect.left) / rect.width * size - size / 2), wz = Math.round(size / 2 - (e.clientY - rect.top) / rect.height * size);
+    if (Math.abs(wx) > size / 2 || Math.abs(wz) > size / 2) return;
+    const lines = [`${gridCell(size, wx, wz)} · ${wx}, ${wz}`];
+    if (G) {
+      const bits = gridTopo(G, wx, wz);
+      lines[0] += ` · ${t("zHeight", Math.round(gridHeight(G, wx, wz)))} · ${BIOMES[gridBiome(G, wx, wz)] || ""}`;
+      lines.push(Object.entries(TOPOLOGY).filter(([, b]) => bits & b).map(([n]) => n).join(", "));
+      if (fit) lines.push((fitFor || "") + ": " + t("zF" + fit[gridIndex(G, A, wx, wz)]));
+    }
+    hover.textContent = lines.join("\n");
+  };
+  let dragging = false;
+  canvas.addEventListener("pointerdown", e => { e.preventDefault(); canvas.setPointerCapture(e.pointerId); dragging = true; moveTo(e); });
+  canvas.addEventListener("pointermove", e => { if (dragging) moveTo(e); showHover(e); });
+  canvas.addEventListener("pointerup", () => { dragging = false; });
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    r = Math.max(0, Math.min(3000, Math.round((r + (e.deltaY < 0 ? 25 : -25)) / 5) * 5));
+    rIn.value = r; rSlider.value = Math.min(1500, r); draw();
+  }, { passive: false });
+
+  const sizeSel = h("select", { "aria-label": t("size"), onchange: e => { size = Number(e.target.value); load(); } },
+    [...new Set([...SIZES, size])].sort((a, b) => a - b).map(v => h("option", { value: v, selected: v === size }, v)));
+  const seedIn = h("input", { type: "number", min: 0, value: seed, "aria-label": t("seed"), style: "width:130px", onchange: e => { seed = Number(e.target.value) || 0; load(); } });
+  const modeSel = h("select", { "aria-label": t("zMode"), onchange: e => { mode = e.target.value; draw(); } },
+    ["Strict", "Relaxed", "Force"].map(v => h("option", { value: v, selected: v === mode }, v)));
+
+  const toggle = (id, label, color, disabled) => h("label", {},
+    h("input", { type: "checkbox", checked: on.has(id), disabled, onchange: e => { e.target.checked ? on.add(id) : on.delete(id); id === "others" || id === "generated" ? (store.set("zpLayers", [...on]), draw()) : paintLayers(); } }),
+    color ? h("span", { class: "ly-swatch", style: `background:${color}` }) : null, label);
+  const list = h("div", { class: "ly-list", style: "max-height:30vh" });
+  const fillToggles = () => {
+    // Only the topology that this terrain has
+    let seen = 0;
+    if (G?.topo) for (let i = 0; i < G.topo.length; i += 7) seen |= G.topo[i];
+    fill(list,
+      toggle("fit", t("zFitLayer"), `linear-gradient(90deg, rgb(${FIT_COLORS[0]}) 33%, rgb(${FIT_COLORS[2]}) 33% 66%, rgb(${FIT_COLORS[5]}) 66%)`, !prefab),
+      toggle("others", t("zOthers") + (others.length ? ` (${others.length})` : ""), "#7fd3ff", !others.length),
+      toggle("generated", placedBefore ? t("zGenerated", placedBefore.length) : t("zGeneratedNone"), "#eb7828", !placedBefore),
+      toggle("tiers", t("lyTiers"), `linear-gradient(90deg, ${COLORS.Tier0} 33%, ${COLORS.Tier1} 33% 66%, ${COLORS.Tier2} 66%)`, !G?.topo),
+      toggle("biomes", t("lyBiomes"), `linear-gradient(90deg, ${Object.values(BIOME_COLORS).join(", ")})`, !G?.biome),
+      G?.topo ? h("h5", {}, t("lyTopology")) : null,
+      G?.topo ? Object.entries(TOPOLOGY).filter(([n, b]) => (seen & b) && !/^Tier/.test(n)).map(([n]) => toggle("t:" + n, n, TOPOLOGY_COLORS[n] || "#f0f")) : null);
+  };
+  fillToggles();
+
+  const body = h("div", { class: "hm" },
+    stage,
+    h("div", { class: "hm-side" },
+      h("p", { class: "pv-note" }, t("zHelp")),
+      h("div", { class: "pv-row" }, sizeSel, seedIn,
+        h("button", { type: "button", class: "btn small", title: t("random"), onclick: () => { seed = randomSeed(); seedIn.value = seed; load(); } }, "🎲")),
+      status,
+      h("div", { class: "hm-sep" }),
+      h("div", { class: "pv-row" }, h("span", { class: "hint", style: "margin:0; width:16px" }, "X"), xIn, h("span", { class: "hint", style: "margin:0; width:16px" }, "Z"), zIn),
+      h("label", { class: "hm-slider" }, h("span", {}, t("zRadius")), rSlider),
+      h("div", { class: "pv-row" }, rIn, readout),
+      ctx.mode !== undefined ? h("label", { class: "pv-row", style: "font-size:12.5px" }, t("zMode"), modeSel) : null,
+      h("div", { class: "hm-sep" }),
+      fitBox,
+      h("p", { class: "pv-note", style: "font-size:11.5px" }, t("zFitNote")),
+      h("div", { class: "hm-sep" }),
+      list,
+      h("div", { class: "hm-sep" }),
+      hover));
+  const close = modal(t("zTitle"), body, close => [
+    h("button", { type: "button", class: "btn", onclick: close }, t("cancel")),
+    h("button", { type: "button", class: "btn primary", onclick: () => { apply({ x, z, r, mode }); close(); } }, t("zApply")),
+  ]);
+  document.querySelector(".overlay:last-of-type .modal")?.classList.add("wide");
+  load();
+  return close;
+}
+
+/* ---------- map layers ---------- */
+// Colors for the topology layers people look at most; the rest get one from the hue wheel
+const TOPOLOGY_COLORS = {
+  Field: "#c8d86a", Cliff: "#8a6a4a", Summit: "#f2f2f2", Beachside: "#f3dd9b", Beach: "#ffd166", Forest: "#2f8f46", Forestside: "#7bc47f",
+  Ocean: "#1d6fd1", Oceanside: "#59a5f5", Decor: "#b48ead", Monument: "#b05cff", Road: "#9a9a9a", Roadside: "#cfcfcf", Swamp: "#6b7d3a",
+  River: "#24c6e8", Riverside: "#9be7f5", Lake: "#2b8cbe", Lakeside: "#8fd3f0", Offshore: "#0b3d91", Rail: "#3a3a3a", Railside: "#7a7a7a",
+  Building: "#e05050", Cliffside: "#c49a6c", Mountain: "#7d7d8a", Clutter: "#a0c080", Alt: "#ff7ab6", Tier0: "#9fd08a", Tier1: "#f0cf65",
+  Tier2: "#e27d6b", Mainland: "#d9c27a", Hilltop: "#ffb347",
+};
+const hexRgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+async function unpackGzip(b64) {
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+}
+
+async function openLayers(m) {
+  const status = h("p", { class: "pv-note" }, t("lyLoading"));
+  const body = h("div", { class: "hm" }, h("div", { class: "ly-stage" }), h("div", { class: "hm-side" }, status));
+  const close = modal(t("lyTitle") + " · " + (m.summary ? `${m.summary.size} / ${m.summary.seed}` : m.file), body);
+  document.querySelector(".overlay:last-of-type .modal")?.classList.add("wide");
+  let L;
+  try {
+    const res = await fetch(fileUrl(m.layers));
+    if (!res.ok) throw new Error(res.statusText);
+    L = await res.json();
+    L.topo = new Int32Array((await unpackGzip(L.topology)).buffer);
+    L.biomes = await unpackGzip(L.biome);
+    if (L.spawns) {
+      L.spawns.grid = await unpackGzip(L.spawns.data);
+      // The spawn strip is a few meters wide along the coast: drawn two cells wider so it can be seen, the readout uses the real grid
+      const sr = L.spawns.res, g = L.spawns.grid, wide = new Uint8Array(g.length);
+      L.spawns.count = 0;
+      for (let j = 0; j < sr; j++) for (let i = 0; i < sr; i++) if (g[j * sr + i]) {
+        L.spawns.count++;
+        for (let dj = -2; dj <= 2; dj++) for (let di = -2; di <= 2; di++) {
+          const a = i + di, b = j + dj;
+          if (a >= 0 && b >= 0 && a < sr && b < sr) wide[b * sr + a] = 255;
+        }
+      }
+      L.spawns.view = wide;
+    }
+    if (L.ores) L.ores.grid = await unpackGzip(L.ores.data);
+  } catch (e) { status.textContent = t("lyNone") + " (" + e.message + ")"; return close; }
+
+  const res = L.res, size = L.size;
+  const topoNames = Object.entries(L.topologyNames || {}).sort((a, b) => a[1] - b[1]);
+  const topoColor = (name, i) => TOPOLOGY_COLORS[name] || `hsl(${(i * 47) % 360} 70% 55%)`;
+  // Any CSS color to rgb through a 1x1 canvas
+  const parser = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgbOf = css => { parser.clearRect(0, 0, 1, 1); parser.fillStyle = css; parser.fillRect(0, 0, 1, 1); return [...parser.getImageData(0, 0, 1, 1).data.slice(0, 3)]; };
+  const topoRgb = topoNames.map(([name], i) => rgbOf(topoColor(name, i)));
+  const on = new Set(store.get("lyOn", ["map", "tiers", "monuments"]));
+  let opacity = store.get("lyOpacity", 0.55);
+
+  // Map image, then the overlay and the labels over the part of it that is the map (the image has an ocean margin)
+  const stage = body.querySelector(".ly-stage");
+  const base = h("img", { class: "ly-base", src: fileUrl(L.image) || fileUrl(m.image), alt: "" });
+  const pct = v => (v / L.imageSize * 100) + "%";
+  const box = h("div", { class: "ly-box", style: `left:${pct(L.margin)}; top:${pct(L.margin)}; width:${pct(L.mapRes)}; height:${pct(L.mapRes)}` });
+  const overlay = h("canvas", { width: res, height: res });
+  const grid = h("canvas", { width: 1024, height: 1024 });
+  const labels = h("div", { style: "position:absolute; inset:0" });
+  box.append(overlay, grid, labels);
+  stage.append(base, box);
+  const octx = overlay.getContext("2d"), image = octx.createImageData(res, res);
+
+  const colors = {
+    tiers: ["Tier0", "Tier1", "Tier2"].map(n => [L.topologyNames?.[n] ?? 0, hexRgb(COLORS[n])]),
+    biomes: (L.biomeNames || []).map(n => hexRgb(BIOME_COLORS[n] || "#888888")),
+  };
+  const draw = () => {
+    store.set("lyOn", [...on]); store.set("lyOpacity", opacity);
+    base.style.visibility = on.has("map") ? "visible" : "hidden";
+    const topo = topoNames.map(([name, bit], i) => [bit, topoRgb[i], name]).filter(x => on.has("t:" + x[2]));
+    const d = image.data, sp = L.spawns, or = L.ores;
+    for (let z = 0; z < res; z++) {
+      const row = (res - 1 - z) * res;
+      for (let x = 0; x < res; x++) {
+        const i = z * res + x;
+        let r = 0, g = 0, b = 0, a = 0;
+        const over = (c, alpha) => { const k = alpha * (1 - a); r = (r * a + c[0] * k) / (a + k); g = (g * a + c[1] * k) / (a + k); b = (b * a + c[2] * k) / (a + k); a += k; };
+        const bits = L.topo[i];
+        // Topmost first: spawns and ores over topology over tiers over biomes
+        if (on.has("spawns") && sp && sp.view[Math.floor(z * sp.res / res) * sp.res + Math.floor(x * sp.res / res)]) over([60, 230, 90], 0.9);
+        if (on.has("ores") && or) { const v = or.grid[Math.floor(z * or.res / res) * or.res + Math.floor(x * or.res / res)]; if (v) over([255, 120 + (255 - v) / 2, 30], 0.35 + 0.65 * v / 255); }
+        for (const [bit, c] of topo) if (bits & bit) over(c, 0.85);
+        if (on.has("tiers")) for (const [bit, c] of colors.tiers) if (bits & bit) { over(c, 0.8); break; }
+        if (on.has("biomes")) over(colors.biomes[L.biomes[i]] || [128, 128, 128], 0.8);
+        const o = (row + x) * 4;
+        d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = a * opacity * 255;
+      }
+    }
+    octx.putImageData(image, 0, 0);
+    const gctx = grid.getContext("2d");
+    gctx.clearRect(0, 0, 1024, 1024);
+    if (on.has("grid")) drawGrid(gctx, 1024, size, "rgba(0,0,0,.45)");
+    fill(labels, on.has("monuments") ? (L.monuments || []).filter(x => x.kind !== "hidden").map(x =>
+      h("span", { class: "ly-label", style: `left:${(x.x + size / 2) / size * 100}%; top:${(size / 2 - x.z) / size * 100}%; --dot:${{ safe: "#46be5a", custom: "#a55fe1", small: "#ebe6d7" }[x.kind] || "#eb7828"}` }, x.name)) : []);
+  };
+
+  // What's under the cursor
+  const hover = h("p", { class: "ly-hover" }, t("lyHover"));
+  box.addEventListener("pointermove", e => {
+    const rect = box.getBoundingClientRect();
+    const u = (e.clientX - rect.left) / rect.width, v = 1 - (e.clientY - rect.top) / rect.height;
+    if (u < 0 || v < 0 || u >= 1 || v >= 1) return;
+    const xi = Math.floor(u * res), zi = Math.floor(v * res), i = zi * res + xi;
+    const wx = Math.round(u * size - size / 2), wz = Math.round(v * size - size / 2);
+    const names = topoNames.filter(([, bit]) => L.topo[i] & bit).map(([n]) => n);
+    const extra = [L.biomeNames?.[L.biomes[i]]];
+    if (L.spawns?.grid[Math.floor(v * L.spawns.res) * L.spawns.res + Math.floor(u * L.spawns.res)]) extra.push(t("lySpawnYes"));
+    const ore = L.ores?.grid[Math.floor(v * L.ores.res) * L.ores.res + Math.floor(u * L.ores.res)];
+    if (ore) extra.push(t("lyOre", Math.round(ore / 2.55)));
+    hover.textContent = `${gridCell(size, wx, wz)} · ${wx}, ${wz} · ${extra.filter(Boolean).join(" · ")}\n${names.join(", ")}`;
+  });
+  hover.style.whiteSpace = "pre-line";
+
+  const toggle = (id, label, color, disabled) => h("label", {},
+    h("input", { type: "checkbox", checked: on.has(id), disabled, onchange: e => { e.target.checked ? on.add(id) : on.delete(id); draw(); } }),
+    color ? h("span", { class: "ly-swatch", style: `background:${color}` }) : null, label);
+  const list = h("div", { class: "ly-list" },
+    toggle("map", t("lyMap")), toggle("grid", t("lyGrid")), toggle("monuments", t("lyMonuments"), "#eb7828"),
+    toggle("tiers", t("lyTiers"), `linear-gradient(90deg, ${COLORS.Tier0} 33%, ${COLORS.Tier1} 33% 66%, ${COLORS.Tier2} 66%)`),
+    toggle("biomes", t("lyBiomes"), `linear-gradient(90deg, ${Object.values(BIOME_COLORS).join(", ")})`),
+    toggle("spawns", t("lySpawns") + (L.spawns ? ` (${(L.spawns.count * 100 / L.spawns.res ** 2).toFixed(2)}%)` : ""), "#3ce65a", !L.spawns), toggle("ores", t("lyOres"), "#ff8c1e", !L.ores),
+    h("h5", {}, t("lyTopology")),
+    topoNames.map(([name], i) => toggle("t:" + name, name, topoColor(name, i))));
+  fill(body.querySelector(".hm-side"),
+    h("label", { class: "hm-slider" }, h("span", {}, t("lyOpacity")),
+      h("input", { type: "range", min: 10, max: 100, value: Math.round(opacity * 100), oninput: e => { opacity = Number(e.target.value) / 100; draw(); } })),
+    list, h("div", { class: "hm-sep" }), hover);
+  draw();
+  return close;
 }
 
 /* ---------- maps ---------- */
@@ -2007,7 +2701,8 @@ function mapCard(m) {
   const monuments = w ? Object.values(w.monuments || {}).reduce((a, b) => a + b, 0) : null;
   const req = s?.requirements;
   return h("section", { class: "card" },
-    image ? h("a", { class: "thumb", href: image, target: "_blank", rel: "noopener" }, h("img", { src: image, alt: m.file, loading: "lazy" })) : h("div", { class: "thumb" }),
+    image ? h("a", { class: "thumb", href: image, target: "_blank", rel: "noopener",
+      onclick: e => { if (m.layers && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); openLayers(m); } } }, h("img", { src: image, alt: m.file, loading: "lazy" })) : h("div", { class: "thumb" }),
     h("div", { class: "meta" },
       h("b", {}, s ? `${s.size} / ${s.seed}` : m.file),
       h("span", { style: "color:var(--muted)" }, `${m.modified} · ${m.mb} MB`),
@@ -2015,7 +2710,9 @@ function mapCard(m) {
         : h("span", { style: "color:var(--muted)" }, t("noSummary")),
       req ? h("span", {}, h("span", { class: "badge " + (req.met ? "on" : "alert") }, t(req.met ? "reqMet" : "reqNotMet")),
         req.missing?.length ? " " + req.missing.map(x => x.name).join(", ") : "") : null,
-      h("span", {}, report ? h("a", { href: report, target: "_blank", rel: "noopener" }, t("report")) : null)));
+      h("span", { style: "display:flex; gap:12px" },
+        m.layers ? h("a", { href: "#", onclick: e => { e.preventDefault(); openLayers(m); } }, t("lyOpen")) : null,
+        report ? h("a", { href: report, target: "_blank", rel: "noopener" }, t("report")) : null)));
 }
 
 /* ---------- generate ---------- */
@@ -2349,7 +3046,7 @@ async function api(method, url, body) {
 async function refreshState(keepEdits) {
   const folder = S.config ? valueAt("CustomMonuments.Folder") : null;
   const st = await api("GET", "/api/state" + (folder ? "?custom=" + encodeURIComponent(folder) : ""));
-  S.extra = { lastRun: st.lastRun, prefabs: st.prefabs, files: st.files || { custom: [], swap: [] }, generation: st.generation, rustFound: st.rustFound, launcher: st.launcher };
+  S.extra = { lastRun: st.lastRun, prefabs: st.prefabs, monumentCatalog: st.monumentCatalog, files: st.files || { custom: [], swap: [] }, generation: st.generation, rustFound: st.rustFound, launcher: st.launcher };
   const hadConfig = !!S.config;
   if (st.schema && st.config && !(keepEdits && S.dirty)) {
     S.schema = st.schema; S.config = st.config; S.dirty = false;

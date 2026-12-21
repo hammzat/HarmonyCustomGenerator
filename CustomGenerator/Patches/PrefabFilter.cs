@@ -17,12 +17,16 @@ namespace CustomGenerator.Patches
     {
         private sealed class Rule { public string Pattern; public Regex Regex; public readonly HashSet<string> Candidates = new HashSet<string>(); public int Placements; }
         private static List<Rule> _rules;
+        // "Remove rocks along the coast": rocks and cliffs the game puts on beaches and in the shallows
+        private static readonly string[] ShoreRocks = { "decor/coastal_rocks", "decor/cliff_coastal", "decor/rock-waterside", "decor/v2_rockbeachside" };
 
         // Patterns: a full path (assets/....prefab) matches exactly, otherwise a part of the path; * is any text. Case doesn't matter
         private static List<Rule> Rules() {
             if (_rules != null) return _rules;
             _rules = new List<Rule>();
-            foreach (var raw in (Config.Generator.BlockedPrefabs ?? new List<string>()).Select(x => x?.Trim()).Where(x => !string.IsNullOrEmpty(x)).Distinct(StringComparer.OrdinalIgnoreCase)) {
+            var patterns = (Config.Generator.BlockedPrefabs ?? new List<string>()).ToList();
+            if (Config.Generator.RemoveShoreRocks) patterns.AddRange(ShoreRocks);
+            foreach (var raw in patterns.Select(x => x?.Trim()).Where(x => !string.IsNullOrEmpty(x)).Distinct(StringComparer.OrdinalIgnoreCase)) {
                 string pattern = raw.Replace('\\', '/');
                 string body = string.Join(".*", pattern.Split('*').Select(Regex.Escape));
                 bool exact = pattern.StartsWith("assets/", StringComparison.OrdinalIgnoreCase) && pattern.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase);

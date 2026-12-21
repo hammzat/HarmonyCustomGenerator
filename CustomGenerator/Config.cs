@@ -96,6 +96,10 @@ namespace CustomGenerator
             public bool MonumentMarkers = true;
             [Loc("Draw rails", "Рисовать железную дорогу")]
             public bool Rails = true;
+            [Loc("Save layers", "Сохранять слои")]
+            [Desc("For the launcher's map viewer: topology, tiers, biomes, player spawns, ore spawns and monuments, switched on and off over the map. Saves <name>.layers.json and the clean copy",
+                  "Для просмотра карты в лаунчере: топология, тиры, биомы, спавны игроков, спавны руды и монументы, включаются и выключаются поверх карты. Сохраняет <имя>.layers.json и чистую копию")]
+            public bool Layers = true;
             [Loc("Save a clean copy", "Сохранять чистую копию")]
             [Desc("Also save <name>.clean.png: the map without names, markers, rails, grid and the caption",
                   "Также сохранять <имя>.clean.png: карту без названий, маркеров, ЖД, сетки и подписи")]
@@ -156,6 +160,10 @@ namespace CustomGenerator
             [Desc("Prefabs that never get on the map: a part of the path (\"decor/iceberg\", \"monument/cave/\"), a full path for an exact match, * for any text. Case doesn't matter. Doesn't touch custom monuments and the swap",
                   "Префабы, которые никогда не попадут на карту: часть пути (\"decor/iceberg\", \"monument/cave/\"), полный путь для точного совпадения, * для любого текста. Регистр не важен. Не трогает кастомные монументы и свап")]
             public List<string> BlockedPrefabs = new List<string>();
+            [Loc("Remove rocks along the coast", "Убрать камни вдоль берега")]
+            [Desc("No coastal rocks and cliffs on beaches and in the shallows, so coasts are free to build on. Same as adding decor/coastal_rocks, decor/cliff_coastal, decor/rock-waterside and decor/v2_rockbeachside to Blocked prefabs",
+                  "Без прибрежных камней и скал на пляжах и на мелководье, чтобы на берегу было удобно строиться. То же, что добавить decor/coastal_rocks, decor/cliff_coastal, decor/rock-waterside и decor/v2_rockbeachside в Заблокированные префабы")]
+            public bool RemoveShoreRocks = false;
             [Loc("Remove grass", "Убрать траву")]
             [Desc("Grass ground texture becomes dirt, so no grass grows. Changes the look of the map",
                   "Текстура травы становится землёй, и трава не растёт. Меняет вид карты")]
@@ -233,6 +241,53 @@ namespace CustomGenerator
             public int MinDistanceSameType = 500;
             [Desc("Where the monument may stand", "Где может стоять монумент")]
             public SpawnFilterCfg Filter = new SpawnFilterCfg();
+            [Desc("Place it inside a circle picked on the map, or exactly at a point (radius 0). The checks above still apply, Mode says what to do when no spot passes them",
+                  "Ставить внутри круга, выбранного на карте, или ровно в точке (радиус 0). Проверки выше работают, Mode говорит, что делать, если места нет")]
+            [Schema(Zone = true)]
+            public MapZone Zone = new MapZone();
+        }
+
+        // A circle on the map in meters from the map center: X to the east, Z to the north
+        public static class ZoneMode {
+            public const string Strict = "Strict", Relaxed = "Relaxed", Force = "Force";
+            public static bool AllowsRelaxed(string mode) => string.Equals(mode, Relaxed, StringComparison.OrdinalIgnoreCase) || AllowsForce(mode);
+            public static bool AllowsForce(string mode) => string.Equals(mode, Force, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public sealed class MapZone {
+            [Desc("Use the zone", "Использовать зону")]
+            public bool Enabled = false;
+            [Desc("Center, meters east of the map center (negative = west)", "Центр, метров к востоку от центра карты (минус = к западу)")]
+            public float X = 0f;
+            [Desc("Center, meters north of the map center (negative = south)", "Центр, метров к северу от центра карты (минус = к югу)")]
+            public float Z = 0f;
+            [Desc("Radius in meters. 0 = exactly at the point", "Радиус в метрах. 0 = ровно в точке")]
+            [Schema(Min = 0)]
+            public float Radius = 300f;
+            [Desc("Strict = only where all the game's rules allow it. Relaxed = if the rules allow no spot in the zone, ignore the tier, the filter and the distances to other monuments, but not on water or steep ground. Force = if even that fails, at the center anyway, the ground under it is flattened",
+                  "Strict = только там, где разрешают все правила игры. Relaxed = если по правилам места в зоне нет, игнорировать тир, фильтр и расстояния до других монументов, но не на воде и не на крутом склоне. Force = если и так нет, всё равно в центр, земля под ним выравнивается")]
+            [Schema(Values = new[] { "Strict", "Relaxed", "Force" })]
+            public string Mode = "Strict";
+        }
+
+        public sealed class MonumentPosition {
+            [Desc("Use this position", "Использовать эту позицию")]
+            public bool Enabled = true;
+            [Desc("Part of the prefab name, e.g. \"launch_site_1\", \"harbor_2\", \"airfield\". The first prefab of its group that matches is placed in the zone, the group places the rest as usual",
+                  "Часть имени префаба, например \"launch_site_1\", \"harbor_2\", \"airfield\". Первый подходящий префаб своей группы ставится в зону, остальное группа ставит как обычно")]
+            [Schema(Suggest = "allPrefabs")]
+            public string Prefab = "";
+            [Desc("Center, meters east of the map center (negative = west)", "Центр, метров к востоку от центра карты (минус = к западу)")]
+            public float X = 0f;
+            [Desc("Center, meters north of the map center (negative = south)", "Центр, метров к северу от центра карты (минус = к югу)")]
+            public float Z = 0f;
+            [Desc("Radius in meters. 0 = exactly at the point", "Радиус в метрах. 0 = ровно в точке")]
+            [Schema(Min = 0)]
+            public float Radius = 300f;
+            [Desc("Strict = only where all the game's rules allow it. Relaxed = if the rules allow no spot in the zone, ignore the tier, the filter and the distances to other monuments, but not on water or steep ground. Force = if even that fails, at the center anyway, the ground under it is flattened",
+                  "Strict = только там, где разрешают все правила игры. Relaxed = если по правилам места в зоне нет, игнорировать тир, фильтр и расстояния до других монументов, но не на воде и не на крутом склоне. Force = если и так нет, всё равно в центр, земля под ним выравнивается")]
+            [Schema(Values = new[] { "Strict", "Relaxed", "Force" })]
+            public string Mode = "Strict";
         }
 
         public sealed class RequirementSettings {
@@ -266,6 +321,11 @@ namespace CustomGenerator
             [Loc("MonumentList", "Лист монументов")]
             [Schema(ItemTitle = "Description,Folder")]
             public List<Monument> monuments = new ();
+            [Loc("Monument positions", "Позиции монументов")]
+            [Desc("Put a monument in a zone or at a point picked on the map. Works even with Enabled off",
+                  "Поставить монумент в зону или в точку, выбранную на карте. Работает и при выключенном Enabled")]
+            [Schema(ItemTitle = "Prefab", Addable = true, Zone = true)]
+            public List<MonumentPosition> Positions = new ();
         }
 
         public class Monument {

@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 
 namespace CustomGenerator.Launcher
@@ -25,12 +26,16 @@ namespace CustomGenerator.Launcher
         private delegate void BiomeFn(IntPtr map, int res, Vec3 pos, Vec3 size, uint seed, float lootAngle, float tier0, float tier1, float tier2,
             float biomeAngle, float arid, float temperate, float tundra, float arctic, float jungle, IntPtr heightmap, int heightRes);
 
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        private delegate void TopologyFn(IntPtr map, int res, Vec3 pos, Vec3 size, uint seed, float lootAngle, float tier0, float tier1, float tier2,
+            float biomeAngle, float arid, float temperate, float tundra, float arctic, IntPtr heightmap, int heightRes, IntPtr biomemap, int biomeRes);
+
         [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)] private static extern IntPtr LoadLibrary(string path);
         [DllImport("kernel32", SetLastError = true, CharSet = CharSet.Unicode)] private static extern bool SetDllDirectory(string path);
         [DllImport("kernel32", CharSet = CharSet.Ansi)] private static extern IntPtr GetProcAddress(IntPtr module, string name);
 
         // Positions of GenerateHeight and GenerateBiome in Rust's list of steps: each step gets World.Seed + its index
-        private const uint HeightStep = 1, BiomeStep = 2;
+        private const uint HeightStep = 1, BiomeStep = 2, TopologyStep = 3;
         // Rust's terrain: 1000 m tall from -500, so sea level is at 0.5
         private const float Bottom = -500f, Top = 1000f;
         private const int MaxRes = 1025, BiomeRes = 512;
@@ -39,6 +44,7 @@ namespace CustomGenerator.Launcher
         private static string _loaded;
         private static HeightFn _height;
         private static BiomeFn _biome;
+        private static TopologyFn _topology;
         // The native heightmap of the last request: sliders of the land shape don't need it again
         private static string _cacheKey;
         private static float[] _cache;
@@ -54,6 +60,8 @@ namespace CustomGenerator.Launcher
             public bool HasShape;
             public string Heightmap;
             public float HeightmapMin = -60f, HeightmapMax = 240f;
+            // Also the grids the editor checks monument spots on: heights, topology (tiers, beach, ocean...) and biomes
+            public bool Grids;
         }
 
         public static Dictionary<string, object> Render(string serverDir, string root, Request r) {
@@ -76,6 +84,8 @@ namespace CustomGenerator.Launcher
                     string path = HeightmapPath(root, r.Heightmap);
                     if (path == null || !File.Exists(path)) throw new FileNotFoundException("Heightmap not found: " + r.Heightmap);
                     var file = HeightmapFile.Read(File.ReadAllBytes(path), path);
+                    // Biomes and topology still come from the game's code
+                    try { Load(serverDir); } catch { }
                     h = new float[res * res];
                     file.Fill(h, res, r.HeightmapMin, r.HeightmapMax);
                     heightmapNote = $"{file.Width}x{file.Height}, {file.Bits} bit";
@@ -99,6 +109,8 @@ namespace CustomGenerator.Launcher
 
             var shape = r.HasShape ? HeightShape.Apply(h, res, cell, r.Shape) : null;
             byte[] biomes = null;
+            int[] topology = null;
+            int topologyRes = Math.Min(1024, res - 1);
             lock (Lock) {
                 if (_biome != null) {
                     var shorts = new short[h.Length];
@@ -109,6 +121,15 @@ namespace CustomGenerator.Launcher
                     try {
                         _biome(pinMap.AddrOfPinnedObject(), BiomeRes, pos, size, r.Seed + BiomeStep, loot, r.Tiers[0], r.Tiers[1], r.Tiers[2],
                             biomeAngle, r.Biomes[0], r.Biomes[1], r.Biomes[2], r.Biomes[3], r.Jungle, pinHeight.AddrOfPinnedObject(), res);
+                        // GenerateTopology: tiers, beach, ocean, cliffs, forest... from these heights and biomes, as the game does next
+                        if (r.Grids && _topology != null) {
+                            topology = new int[topologyRes * topologyRes];
+                            var pinTopology = GCHandle.Alloc(topology, GCHandleType.Pinned);
+                            try {
+                                _topology(pinTopology.AddrOfPinnedObject(), topologyRes, pos, size, r.Seed + TopologyStep, loot, r.Tiers[0], r.Tiers[1], r.Tiers[2],
+                                    biomeAngle, r.Biomes[0], r.Biomes[1], r.Biomes[2], r.Biomes[3], pinHeight.AddrOfPinnedObject(), res, pinMap.AddrOfPinnedObject(), BiomeRes);
+                            } finally { pinTopology.Free(); }
+                        }
                     } finally { pinMap.Free(); pinHeight.Free(); }
                 }
             }
@@ -122,6 +143,29 @@ namespace CustomGenerator.Launcher
                 ["ms"] = watch.ElapsedMilliseconds,
                 ["heightmap"] = heightmapNote,
             };
+            if (r.Grids) {
+                // Heights in decimeters (int16), topology bits (int32), biome with the most weight (byte); little endian, gzip, base64; row 0 = south
+                var dm = new byte[h.Length * 2];
+                for (int i = 0; i < h.Length; i++) { short v = (short)Math.Round(Clamp(h[i] * 10f, -32000f, 32000f)); dm[i * 2] = (byte)v; dm[i * 2 + 1] = (byte)(v >> 8); }
+                var grids = new Dictionary<string, object> { ["res"] = res, ["height"] = Pack(dm) };
+                if (topology != null) {
+                    var bytes = new byte[topology.Length * 4];
+                    Buffer.BlockCopy(topology, 0, bytes, 0, bytes.Length);
+                    grids["topologyRes"] = topologyRes;
+                    grids["topology"] = Pack(bytes);
+                }
+                if (biomes != null) {
+                    var max = new byte[BiomeRes * BiomeRes];
+                    for (int i = 0; i < max.Length; i++) {
+                        int best = 0, weight = -1;
+                        for (int k = 0; k < 5; k++) { int w = biomes[k * max.Length + i]; if (w > weight) { weight = w; best = k; } }
+                        max[i] = (byte)best;
+                    }
+                    grids["biomeRes"] = BiomeRes;
+                    grids["biome"] = Pack(max);
+                }
+                result["grids"] = grids;
+            }
             if (shape != null) {
                 result["landBefore"] = Math.Round(shape.LandBefore, 1);
                 result["islands"] = shape.Islands;
@@ -130,6 +174,13 @@ namespace CustomGenerator.Launcher
                 };
             }
             return result;
+        }
+
+        private static string Pack(byte[] data) {
+            using (var output = new MemoryStream()) {
+                using (var gzip = new GZipStream(output, CompressionLevel.Fastest)) gzip.Write(data, 0, data.Length);
+                return Convert.ToBase64String(output.ToArray());
+            }
         }
 
         public static string HeightmapPath(string root, string value) {
@@ -162,6 +213,8 @@ namespace CustomGenerator.Launcher
             if (height == IntPtr.Zero) throw new InvalidOperationException("This Rust version's RustNative.dll has no generate_height");
             _height = (HeightFn)Marshal.GetDelegateForFunctionPointer(height, typeof(HeightFn));
             _biome = biome == IntPtr.Zero ? null : (BiomeFn)Marshal.GetDelegateForFunctionPointer(biome, typeof(BiomeFn));
+            IntPtr topology = GetProcAddress(module, "generate_topology");
+            _topology = topology == IntPtr.Zero ? null : (TopologyFn)Marshal.GetDelegateForFunctionPointer(topology, typeof(TopologyFn));
             _loaded = copy;
             _cacheKey = null;
         }
