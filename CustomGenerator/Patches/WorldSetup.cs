@@ -29,8 +29,8 @@ namespace CustomGenerator.Patches {
     [HarmonyPatch]
     internal static class LoadingScreen_Update {
         private static MethodBase TargetMethod() { return AccessTools.Method(typeof(UI_LoadingScreen), "Update", new Type[] { typeof(string) }); }
-        private static void Prefix(ref string strType) {
-            if (tempData.terrainTexturing == null || strType != "DONE")  return;
+        private static void Prefix(string __0) {
+            if (tempData.terrainTexturing == null || __0 != "DONE")  return;
             Logging.Info($"SIZE: {tempData.mapsize} | SEED: {tempData.mapseed}");
             // Same getters the game saved the map with, so the path is right with Override Folder/Name on or off
             string mapPath = Path.Combine(World.MapFolderName, World.MapFileName);
