@@ -135,6 +135,7 @@ namespace CustomGenerator.Launcher
             json.Append(",\"config\":").Append(ReadJson(ConfigPath));
             json.Append(",\"lastRun\":").Append(ReadJson(Path.Combine(ConfigDir, "CustomGenerator.lastrun.json")));
             json.Append(",\"prefabs\":").Append(ReadJson(Path.Combine(ConfigDir, "CustomGenerator.prefabs.json")));
+            json.Append(",\"monumentCatalog\":").Append(ReadJson(Path.Combine(ConfigDir, "CustomGenerator.monuments.json")));
             json.Append(",\"files\":").Append(Json.Serialize(Files(customFolder)));
             json.Append(",\"generation\":").Append(Json.Serialize(_generator.Status()));
             json.Append(",\"rustFound\":").Append(_generator.Executable != null ? "true" : "false");
@@ -153,7 +154,8 @@ namespace CustomGenerator.Launcher
                 string name = Path.GetFileNameWithoutExtension(map.Name);
                 string image = File.Exists(Path.Combine(Root, "mapimages", name + ".png")) ? "mapimages/" + name + ".png" : null;
                 string report = File.Exists(Path.ChangeExtension(map.FullName, ".report.txt")) ? "maps/" + name + ".report.txt" : null;
-                items.Add("{\"file\":" + Json.Serialize(map.Name) + ",\"image\":" + Json.Serialize(image) + ",\"report\":" + Json.Serialize(report)
+                string layers = File.Exists(Path.Combine(Root, "mapimages", name + ".layers.json")) ? "mapimages/" + name + ".layers.json" : null;
+                items.Add("{\"file\":" + Json.Serialize(map.Name) + ",\"image\":" + Json.Serialize(image) + ",\"report\":" + Json.Serialize(report) + ",\"layers\":" + Json.Serialize(layers)
                     + ",\"mb\":" + (map.Length / 1048576.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)
                     + ",\"modified\":" + Json.Serialize(map.LastWriteTime.ToString("yyyy-MM-dd HH:mm"))
                     + ",\"summary\":" + ReadJson(Path.ChangeExtension(map.FullName, ".summary.json")) + "}");
@@ -253,7 +255,7 @@ namespace CustomGenerator.Launcher
             long seed = Convert.ToInt64(data["seed"]);
             if (size < 1000 || size > 9000) return Response.Error(400, $"Size {size} must be 1000-9000");
             if (seed < 0 || seed > uint.MaxValue) return Response.Error(400, $"Seed {seed} must be 0-{uint.MaxValue}");
-            var r = new Preview.Request { Size = size, Seed = (uint)seed };
+            var r = new Preview.Request { Size = size, Seed = (uint)seed, Grids = data.TryGetValue("grids", out var g) && g is bool wantGrids && wantGrids };
             // Same normalization as WorldConfig: the parts are scaled to add up to 1
             var tiers = Floats(data, "tiers");
             if (tiers != null && tiers.Length == 3) r.Tiers = Normalize(tiers, new[] { 0f, 1f, 0f });
@@ -346,7 +348,7 @@ namespace CustomGenerator.Launcher
         private static Response ServeFile(string relative) {
             string full = Inside(relative);
             string ext = Path.GetExtension(relative).ToLowerInvariant();
-            string type = ext == ".png" ? "image/png" : ext == ".txt" || ext == ".log" ? "text/plain; charset=utf-8" : null;
+            string type = ext == ".png" ? "image/png" : ext == ".txt" || ext == ".log" ? "text/plain; charset=utf-8" : ext == ".json" ? "application/json; charset=utf-8" : null;
             bool allowed = relative.StartsWith("maps/") || relative.StartsWith("mapimages/") || relative.StartsWith("HarmonyConfig/logs/");
             if (full == null || type == null || !allowed || !File.Exists(full)) return Response.Error(404, "Not found");
             using (var file = new FileStream(full, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {

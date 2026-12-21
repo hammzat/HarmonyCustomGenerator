@@ -35,6 +35,7 @@ namespace CustomGenerator.Patches {
             // Same getters the game saved the map with, so the path is right with Override Folder/Name on or off
             string mapPath = Path.Combine(World.MapFolderName, World.MapFileName);
 
+            MonumentZones.Finish();
             var requirements = MapRequirements.Check(GenerationReport.Summary);
             GenerationReport.Requirements(requirements);
             if (requirements != null && requirements.Reroll) {

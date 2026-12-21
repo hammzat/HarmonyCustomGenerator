@@ -519,6 +519,46 @@ namespace CustomGenerator.Custom
         }
 
         private static bool TryFindSpot(CustomMonument cfg, string name, float radius, List<Placed> placed, ref uint seed, out Vector3 best, out float bestHeight) {
+            var zone = cfg.Zone != null && cfg.Zone.Enabled ? cfg.Zone : null;
+            if (Search(cfg, name, radius, placed, zone, false, ref seed, out best, out bestHeight)) return true;
+            if (zone == null) {
+                Logging.Warning($"Custom monument '{name}': no suitable spot found (try lowering distances, MaxHeightDifference limits or the filter)");
+                return false;
+            }
+            // Relaxed: without the height range, the filter and the distances to monuments; still dry, flat enough and not overlapping
+            if (ZoneMode.AllowsRelaxed(zone.Mode) && Search(cfg, name, radius, placed, zone, true, ref seed, out best, out bestHeight)) {
+                Logging.Warning($"Custom monument '{name}': no spot in the zone at ({zone.X:0}, {zone.Z:0}) passes the limits, placed without the height range, filter and distances at ({best.x:0}, {best.z:0})");
+                return true;
+            }
+            // Force: the first copy goes to the zone's center whatever the checks said, the ground is stamped or flattened there anyway
+            if (ZoneMode.AllowsForce(zone.Mode) && !placed.Any(p => p.Name == name)) {
+                // The center, or the ground closest to it that is clear of monuments placed before (they'd be stamped over)
+                var heightMap = TerrainMeta.HeightMap;
+                var monuments = _monuments(TerrainMeta.Path) ?? new List<MonumentInfo>();
+                float outer = radius + cfg.Blend, reach = Mathf.Max(zone.Radius, 0f) + 500f;
+                for (float ring = 0f; ring <= reach; ring += 25f) {
+                    int steps = ring == 0f ? 1 : Mathf.Max(8, Mathf.RoundToInt(ring * Mathf.PI * 2f / 40f));
+                    for (int k = 0; k < steps; k++) {
+                        float angle = k * Mathf.PI * 2f / steps;
+                        var spot = new Vector3(zone.X + Mathf.Cos(angle) * ring, 0f, zone.Z + Mathf.Sin(angle) * ring);
+                        if (monuments.Any(m => m != null && m.Distance(spot) < outer + 10f)) continue;
+                        if (placed.Any(p => Distance2D(p.Position, spot) < p.Radius + outer)) continue;
+                        best = spot;
+                        bestHeight = Mathf.Max(heightMap.GetHeight(best), cfg.HeightMode == "None" ? heightMap.GetHeight(best) : 1f);
+                        Logging.Warning($"Custom monument '{name}': the zone at ({zone.X:0}, {zone.Z:0}) doesn't pass the checks, forced " +
+                            (ring == 0f ? "at its center" : $"{ring:0} m from its center, clear of other monuments"));
+                        best.y = bestHeight;
+                        return true;
+                    }
+                }
+                Logging.Warning($"Custom monument '{name}': Force found no ground clear of other monuments near ({zone.X:0}, {zone.Z:0}). Move the zone");
+                return false;
+            }
+            Logging.Warning($"Custom monument '{name}': no suitable spot in the zone at ({zone.X:0}, {zone.Z:0}), radius {zone.Radius:0} (make it bigger, loosen the limits or set Mode to Relaxed or Force)");
+            return false;
+        }
+
+        private static bool Search(CustomMonument cfg, string name, float radius, List<Placed> placed, MapZone zone, bool relaxed, ref uint seed, out Vector3 best, out float bestHeight) {
             best = Vector3.zero; bestHeight = 0f;
             var heightMap = TerrainMeta.HeightMap;
             var topologyMap = TerrainMeta.TopologyMap;
@@ -532,18 +572,27 @@ namespace CustomGenerator.Custom
             int notMask = MaskOf(cfg.Filter, "TopologyNot");
             float bestScore = float.MaxValue;
             int found = 0;
+            // A zone picked on the map: random spots inside the circle, or only its center with radius 0
+            int attempts = zone == null ? Attempts : zone.Radius > 0f ? Attempts / 4 : 1;
 
-            for (int attempt = 0; attempt < Attempts && found < Candidates; attempt++) {
-                var center = new Vector3(
-                    SeedRandom.Range(ref seed, origin.x + margin, origin.x + size.x - margin), 0f,
-                    SeedRandom.Range(ref seed, origin.z + margin, origin.z + size.z - margin));
+            for (int attempt = 0; attempt < attempts && found < Candidates; attempt++) {
+                Vector3 center;
+                if (zone == null) {
+                    center = new Vector3(
+                        SeedRandom.Range(ref seed, origin.x + margin, origin.x + size.x - margin), 0f,
+                        SeedRandom.Range(ref seed, origin.z + margin, origin.z + size.z - margin));
+                } else {
+                    float angle = SeedRandom.Range(ref seed, 0f, Mathf.PI * 2f), r = zone.Radius * Mathf.Sqrt(SeedRandom.Value(ref seed));
+                    center = new Vector3(Mathf.Clamp(zone.X + Mathf.Cos(angle) * r, origin.x + outer, origin.x + size.x - outer), 0f,
+                                         Mathf.Clamp(zone.Z + Mathf.Sin(angle) * r, origin.z + outer, origin.z + size.z - outer));
+                }
                 float centerHeight = heightMap.GetHeight(center);
-                if (centerHeight < cfg.MinHeight || centerHeight > cfg.MaxHeight) continue;
-                if (!FilterAllows(cfg.Filter, center)) continue;
+                if (!relaxed && (centerHeight < cfg.MinHeight || centerHeight > cfg.MaxHeight)) continue;
+                if (!relaxed && !FilterAllows(cfg.Filter, center)) continue;
 
-                if (monuments.Any(m => m != null && Distance2D(m.transform.position, center) < cfg.MinDistanceToMonuments + radius)) continue;
+                if (monuments.Any(m => m != null && Distance2D(m.transform.position, center) < (relaxed ? 0f : cfg.MinDistanceToMonuments) + radius)) continue;
                 if (placed.Any(p => Distance2D(p.Position, center) < p.Radius + outer
-                                 || Distance2D(p.Position, center) < (p.Name == name ? cfg.MinDistanceSameType : cfg.MinDistanceToMonuments))) continue;
+                                 || !relaxed && Distance2D(p.Position, center) < (p.Name == name ? cfg.MinDistanceSameType : cfg.MinDistanceToMonuments))) continue;
 
                 // Footprint: flat enough, on land, nothing blocking. The blend ring must stay out of water and other monuments too.
                 float min = float.MaxValue, max = float.MinValue, sum = 0f;
@@ -556,21 +605,20 @@ namespace CustomGenerator.Custom
                         float a = s * Mathf.PI * 2f / steps;
                         var p = center + new Vector3(Mathf.Cos(a) * r, 0f, Mathf.Sin(a) * r);
                         int topology = topologyMap.GetTopology(p);
-                        if ((topology & (ring == 4 ? TerrainTopology.OCEAN | TerrainTopology.MONUMENT | TerrainTopology.RIVER : BlockedTopology | notMask)) != 0) { blocked = true; break; }
+                        if ((topology & (ring == 4 ? TerrainTopology.OCEAN | TerrainTopology.MONUMENT | TerrainTopology.RIVER : BlockedTopology | (relaxed ? 0 : notMask))) != 0) { blocked = true; break; }
                         if (ring == 4) continue;
                         float h = heightMap.GetHeight(p);
                         if (h < 0.5f) { blocked = true; break; }
                         min = Mathf.Min(min, h); max = Mathf.Max(max, h); sum += h; samples++;
                     }
                 }
-                if (blocked || max - min > cfg.MaxHeightDifference) continue;
+                if (blocked || max - min > cfg.MaxHeightDifference * (relaxed ? 2f : 1f)) continue;
 
                 found++;
                 float score = max - min;
                 if (score < bestScore) { bestScore = score; best = center; bestHeight = sum / samples; }
             }
 
-            if (found == 0) Logging.Warning($"Custom monument '{name}': no suitable spot found (try lowering distances, MaxHeightDifference limits or the filter)");
             best.y = bestHeight;
             return found > 0;
         }

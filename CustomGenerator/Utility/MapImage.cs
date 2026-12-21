@@ -66,6 +66,9 @@ namespace CustomGenerator.Utility {
                 File.WriteAllBytes(cleanPath, clean);
                 Logging.Info($"Map image: clean copy saved to {cleanPath}");
             }
+            // The viewer draws the layers over the clean copy, it has the same size and margin
+            if (settings.Layers)
+                MapLayers.Export(mapName, clean != null ? "mapimages/" + mapName + ".clean.png" : "mapimages/" + mapName + ".png", num, settings.OceanMargin, num - settings.OceanMargin * 2);
             GenerationReport.Image(fullPath);
         }
     }
@@ -223,7 +226,7 @@ namespace CustomGenerator.Utility {
 
             background = output[0, 0];
 
-            if (Config.MapImage.SaveCleanCopy) clean = EncodeToFile(imageWidth, imageHeight, array, lossy);
+            if (Config.MapImage.SaveCleanCopy || Config.MapImage.Layers) clean = EncodeToFile(imageWidth, imageHeight, array, lossy);
             DrawOverlays(array, imageWidth, imageHeight, mapRes, oceanMargin);
 
             Logging.Info($"Map image: rendered in {stopwatch.Elapsed.TotalSeconds:0.0}s, encoding...");

@@ -25,7 +25,8 @@ namespace CustomGenerator.Utility
         public bool Addable;        // list of objects: the user may add and remove items
         public double SumTo = double.NaN;
         public string SumFields;    // with SumTo: comma separated fields that must add up, empty = all
-        public string Suggest;      // editor suggestions from the last run: "prefabs" (group prefab names), "monuments" (monument kinds), "customFiles"
+        public string Suggest;      // editor suggestions from the last run: "prefabs" (group prefab names), "allPrefabs", "monuments" (monument kinds), "customFiles"
+        public bool Zone;           // object (or list of objects) with X, Z, Radius: the editor adds "pick on the map"
     }
 
     // Builds a JSON Schema (draft-07) of the config, so editors show descriptions, autocomplete keys and values
@@ -101,6 +102,7 @@ namespace CustomGenerator.Utility
             if (!string.IsNullOrEmpty(extra.ItemTitle)) node["x-itemTitle"] = new JArray(Split(extra.ItemTitle));
             if (extra.Addable) node["x-addable"] = true;
             if (!string.IsNullOrEmpty(extra.Suggest)) node["x-suggest"] = extra.Suggest;
+            if (extra.Zone) (node["items"] as JObject ?? node)["x-zone"] = true;
             if (!double.IsNaN(extra.SumTo)) {
                 var sum = new JObject { ["target"] = extra.SumTo };
                 if (!string.IsNullOrEmpty(extra.SumFields)) sum["fields"] = new JArray(Split(extra.SumFields));

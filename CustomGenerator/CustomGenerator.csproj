@@ -45,6 +45,7 @@
     <Compile Include="Shared\HeightmapFile.cs" />
     <Compile Include="HarmonyHooks.cs" />
     <Compile Include="Patches\Monuments.cs" />
+    <Compile Include="Patches\MonumentZones.cs" />
     <Compile Include="Patches\PrefabFilter.cs" />
     <Compile Include="Patches\DecorDensity.cs" />
     <Compile Include="Patches\RiverCount.cs" />
@@ -64,6 +65,7 @@
     <Compile Include="Utility\GenerationReport.cs" />
     <Compile Include="Utility\Logger.cs" />
     <Compile Include="Utility\MapImage.cs" />
+    <Compile Include="Utility\MapLayers.cs" />
     <Compile Include="Utility\Paths.cs" />
     <Compile Include="Utility\MapRequirements.cs" />
     <Compile Include="Utility\WorldSummary.cs" />
