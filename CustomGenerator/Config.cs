@@ -156,6 +156,10 @@ namespace CustomGenerator
             [Desc("Prefabs that never get on the map: a part of the path (\"decor/iceberg\", \"monument/cave/\"), a full path for an exact match, * for any text. Case doesn't matter. Doesn't touch custom monuments and the swap",
                   "Префабы, которые никогда не попадут на карту: часть пути (\"decor/iceberg\", \"monument/cave/\"), полный путь для точного совпадения, * для любого текста. Регистр не важен. Не трогает кастомные монументы и свап")]
             public List<string> BlockedPrefabs = new List<string>();
+            [Loc("Remove rocks along the coast", "Убрать камни вдоль берега")]
+            [Desc("No coastal rocks and cliffs on beaches and in the shallows, so coasts are free to build on. Same as adding decor/coastal_rocks, decor/cliff_coastal, decor/rock-waterside and decor/v2_rockbeachside to Blocked prefabs",
+                  "Без прибрежных камней и скал на пляжах и на мелководье, чтобы на берегу было удобно строиться. То же, что добавить decor/coastal_rocks, decor/cliff_coastal, decor/rock-waterside и decor/v2_rockbeachside в Заблокированные префабы")]
+            public bool RemoveShoreRocks = false;
             [Loc("Remove grass", "Убрать траву")]
             [Desc("Grass ground texture becomes dirt, so no grass grows. Changes the look of the map",
                   "Текстура травы становится землёй, и трава не растёт. Меняет вид карты")]
