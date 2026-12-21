@@ -3,7 +3,7 @@ name: Build
 on:
   push:
     branches: [new-engine]
-    tags: ['v*']
+    tags: ['v*-FerriteEngine', 'v*-FerriteEngine-*']
   pull_request:
   workflow_dispatch:
 
@@ -14,6 +14,14 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
+      - name: Validate Ferrite preview tag
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_NAME -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+-FerriteEngine(-[0-9]+)?$') {
+            throw 'Expected vX.Y.Z-FerriteEngine or vX.Y.Z-FerriteEngine-N (numeric revision).'
+          }
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-dotnet@v5
@@ -60,3 +68,5 @@ jobs:
         with:
           files: ${{ env.PACKAGE }}.zip
           generate_release_notes: true
+          prerelease: true
+          make_latest: "false"
