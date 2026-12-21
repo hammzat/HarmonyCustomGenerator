@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
-using UnityEngine;
+using Ferrite;
 
 using static CustomGenerator.ExtConfig;
 namespace CustomGenerator.Utility

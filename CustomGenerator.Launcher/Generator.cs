@@ -86,6 +86,8 @@ namespace CustomGenerator.Launcher
             lock (_lock) {
                 if (_process != null) return "Generation is already running";
                 if (Executable == null) return Workspace ? "Set the server folder first: RustDedicated.exe wasn't found in " + (ServerDir ?? "(not set)") : "RustDedicated not found in " + _root;
+                if (!File.Exists(Path.Combine(ServerDir, "bin", "Ferrite.Procedural.dll")))
+                    return "Select a Rust new-engine (Ferrite) server for this build.";
                 string problem = Workspace ? CheckServer() : null;
                 if (problem != null) return problem;
                 _queue.Clear();

@@ -6,11 +6,12 @@ using System.Linq;
 using System.Drawing;
 using System.Drawing.Text;
 using System.Drawing.Imaging;
-using System.Net;
+using System.Net.Http;
+using System.Runtime.Versioning;
 using HarmonyLib;
-using UnityEngine;
+using Ferrite;
 
-using Color = UnityEngine.Color;
+using Color = Ferrite.Color;
 using Font = System.Drawing.Font;
 using Graphics = System.Drawing.Graphics;
 using SDFontStyle = System.Drawing.FontStyle;
@@ -35,10 +36,11 @@ namespace CustomGenerator.Utility {
             foreach (var resource in RequirementResources) {
                 if (File.Exists(Path.Combine(path, resource.Key))) continue;
 
-                using (var client = new WebClient()) {
+                using (var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) }) {
                     Logging.Info($"Map image: downloading font {resource.Key}...");
                     try {
-                        client.DownloadFile(resource.Value, Path.Combine(path, resource.Key));
+                        var bytes = client.GetByteArrayAsync(resource.Value).GetAwaiter().GetResult();
+                        File.WriteAllBytes(Path.Combine(path, resource.Key), bytes);
                     }
                     catch (Exception ex) {
                         Logging.Error($"Map image: can't download {resource.Key}: {ex.Message}. Copy the fonts from the release archive (mapimages/resources/) to {path}");
@@ -49,7 +51,11 @@ namespace CustomGenerator.Utility {
         public static void RenderMap() {
             var settings = Config.MapImage;
             if (!settings.Enabled) { Logging.Info("Map image disabled in the config"); return; }
-            CheckResources();
+            if (!OperatingSystem.IsWindowsVersionAtLeast(6, 1)) {
+                Logging.Warning("PNG overlays require Windows. Saving the clean image and layers only.");
+            } else {
+                CheckResources();
+            }
 
             byte[] array = MapImageRender.Render(out int num, out int num2, out Color color, settings.Scale, false, false, settings.OceanMargin, out byte[] clean);
             if (array == null) {
@@ -227,7 +233,14 @@ namespace CustomGenerator.Utility {
             background = output[0, 0];
 
             if (Config.MapImage.SaveCleanCopy || Config.MapImage.Layers) clean = EncodeToFile(imageWidth, imageHeight, array, lossy);
-            DrawOverlays(array, imageWidth, imageHeight, mapRes, oceanMargin);
+            if (OperatingSystem.IsWindowsVersionAtLeast(6, 1)) {
+                try {
+                    DrawWithDependencies(array, imageWidth, imageHeight, mapRes, oceanMargin);
+                } catch (Exception ex) {
+                    Logging.Error("Overlay rendering failed. Using the clean map image.", ex);
+                    if (clean != null) return clean;
+                }
+            }
 
             Logging.Info($"Map image: rendered in {stopwatch.Elapsed.TotalSeconds:0.0}s, encoding...");
             stopwatch.Stop();
@@ -244,6 +257,22 @@ namespace CustomGenerator.Utility {
 
         // Names, the github line and the grid all go on one bitmap: a single
         // conversion there and back instead of one per label
+        [SupportedOSPlatform("windows6.1")]
+        private static void DrawWithDependencies(Color[] pixels, int width, int height, int resolution, int margin) {
+            var mod = typeof(MapImage).Assembly;
+            var context = System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(mod);
+            Assembly Resolve(System.Runtime.Loader.AssemblyLoadContext loader, AssemblyName name) {
+                using var stream = mod.GetManifestResourceStream($"Drawing.{name.Name}.dll");
+                return stream == null ? null : loader.LoadFromStream(stream);
+            }
+            // Only resolve our embedded assemblies while drawing. The server may load other mods.
+            context.Resolving += Resolve;
+            try { DrawOverlays(pixels, width, height, resolution, margin); }
+            finally { context.Resolving -= Resolve; }
+        }
+
+        [SupportedOSPlatform("windows6.1")]
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         private static void DrawOverlays(Color[] pixels, int imageWidth, int imageHeight, int mapResolution, int oceanMargin) {
             Stopwatch stopwatch = Stopwatch.StartNew();
 
@@ -299,6 +328,7 @@ namespace CustomGenerator.Utility {
         }
 
         // Format32bppArgb is laid out as B, G, R, A bytes
+        [SupportedOSPlatform("windows6.1")]
         private static Bitmap ToBitmap(Color[] pixels, int width, int height) {
             var bitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb);
             var data = bitmap.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
@@ -324,6 +354,7 @@ namespace CustomGenerator.Utility {
             return bitmap;
         }
 
+        [SupportedOSPlatform("windows6.1")]
         private static void FromBitmap(Bitmap bitmap, Color[] pixels) {
             int width = bitmap.Width;
             int height = bitmap.Height;
@@ -348,6 +379,7 @@ namespace CustomGenerator.Utility {
 
         // The bitmap is upside down (Unity's rows go bottom-up), so text is drawn mirrored and +y is up on the image.
         // outline: a halo around the letters, so names stay readable on water and snow
+        [SupportedOSPlatform("windows6.1")]
         private static void RenderText(Graphics graphics, string text, Font font, Brush brush, int xx, int zz, Pen outline = null)
         {
             SizeF textSize = graphics.MeasureString(text, font);
@@ -374,6 +406,7 @@ namespace CustomGenerator.Utility {
         };
 
         // Surface rails as a dark line with light sleepers, like a train track on a paper map
+        [SupportedOSPlatform("windows6.1")]
         private static void RenderRails(Graphics graphics, int mapResolution, int oceanMargin) {
             var rails = _rails?.GetValue(tempData.terrainPath) as List<PathList>;
             if (rails == null || rails.Count == 0) return;
@@ -393,6 +426,7 @@ namespace CustomGenerator.Utility {
             Logging.Info($"Map image: {rails.Count} rails");
         }
 
+        [SupportedOSPlatform("windows6.1")]
         private static void RenderGithub(Graphics graphics, string fontPath, int imageResolution) {
             var text = "github.com/hammzat/HarmonyCustomGenerator - Preview Update [by aristocratos]";
 
@@ -413,6 +447,7 @@ namespace CustomGenerator.Utility {
             }
         }
 
+        [SupportedOSPlatform("windows6.1")]
         private static void RenderMonument(Graphics graphics, List<MapMonument> monuments, string fontPath) {
             Logging.Info("Map image: monument names");
 
@@ -444,6 +479,7 @@ namespace CustomGenerator.Utility {
             }
         }
 
+        [SupportedOSPlatform("windows6.1")]
         private static void RenderGrid(Graphics graphics, int mapResolution, int imageWidth, int oceanMargin) {
             Logging.Info("Map image: grid");
             var gridColor = System.Drawing.Color.FromArgb(120, 0, 0, 0);
@@ -513,7 +549,7 @@ namespace CustomGenerator.Utility {
             }
             finally {
                 if (texture2D != null) 
-                    UnityEngine.Object.Destroy(texture2D);
+                    Ferrite.Object.Destroy(texture2D);
                 stopwatch.Stop();
                 Logging.Info($"Map image: encoded in {stopwatch.Elapsed.TotalSeconds:0.0}s");
             }

@@ -7,7 +7,7 @@ using CustomGenerator.Shared;
 using CustomGenerator.Utility;
 using HarmonyLib;
 using ProtoBuf;
-using UnityEngine;
+using Ferrite;
 
 using static CustomGenerator.ExtConfig;
 namespace CustomGenerator.Custom
@@ -454,7 +454,7 @@ namespace CustomGenerator.Custom
         private static bool IsFinite(Vector3 v) => !float.IsNaN(v.x) && !float.IsNaN(v.y) && !float.IsNaN(v.z)
                                                  && !float.IsInfinity(v.x) && !float.IsInfinity(v.y) && !float.IsInfinity(v.z);
 
-        private static Vector3 ToVector(VectorData v) => v == null ? Vector3.zero : new Vector3(v.x, v.y, v.z);
+        private static Vector3 ToVector(VectorData v) => new Vector3(v.x, v.y, v.z);
     }
 
     // Runs right after the vanilla monuments: finds a spot, stamps the terrain and writes the prefabs to the map

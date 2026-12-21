@@ -6,7 +6,7 @@ using System.Xml;
 using CustomGenerator.Shared;
 using CustomGenerator.Utility;
 using ProtoBuf;
-using UnityEngine;
+using Ferrite;
 
 namespace CustomGenerator.Custom
 {

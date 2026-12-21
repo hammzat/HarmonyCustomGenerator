@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OutputPath>../CustomGenerator.Launcher/bin/$(Configuration)/Preview/</OutputPath>
+  </PropertyGroup>
+  <Import Project="../Ferrite.props" />
+  <ItemGroup>
+    <Compile Include="../CustomGenerator.Launcher/PreviewRequest.cs" Link="PreviewRequest.cs" />
+    <Compile Include="../CustomGenerator/Shared/Height*.cs" Link="Shared/%(Filename)%(Extension)" />
+    <PackageReference Include="System.Drawing.Common" Version="10.0.15" />
+    <AssemblyAttribute Include="System.Runtime.Versioning.SupportedOSPlatformAttribute">
+      <_Parameter1>windows6.1</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+</Project>

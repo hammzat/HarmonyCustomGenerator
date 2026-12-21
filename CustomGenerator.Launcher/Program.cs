@@ -275,7 +275,7 @@ namespace CustomGenerator.Launcher
                 r.HeightmapMin = F("HeightmapMin", -60f);
                 r.HeightmapMax = F("HeightmapMax", 240f);
             }
-            try { return Response.RawJson(Json.Serialize(Preview.Render(_generator.ServerDir, Root, r))); }
+            try { return Response.RawJson(Preview.Render(_generator.ServerDir, Root, r)); }
             catch (Exception ex) when (!(ex is OutOfMemoryException)) { return Response.Error(400, ex.Message); }
         }
 

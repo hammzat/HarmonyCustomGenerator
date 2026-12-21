@@ -4,8 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using Unity.Collections;
-using UnityEngine;
+using Ferrite.Collections;
+using Ferrite;
 
 using static CustomGenerator.ExtConfig;
 namespace CustomGenerator.Generators {

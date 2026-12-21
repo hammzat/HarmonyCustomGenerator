@@ -1,5 +1,5 @@
 using HarmonyLib;
-using UnityEngine;
+using Ferrite;
 using CustomGenerator.Utility;
 
 using static CustomGenerator.ExtConfig;

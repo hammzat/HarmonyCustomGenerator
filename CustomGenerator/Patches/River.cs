@@ -2,7 +2,7 @@
 using System.Reflection;
 using CustomGenerator.Utility;
 using HarmonyLib;
-using UnityEngine;
+using Ferrite;
 using static CustomGenerator.ExtConfig;
 
 

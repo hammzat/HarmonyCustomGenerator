@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CustomGenerator.Launcher", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CustomGenerator.Server", "CustomGenerator.Server\CustomGenerator.Server.csproj", "{9E3F2B41-7C5D-4A8E-B6F1-2D4C8A9E0F17}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CustomGenerator.Preview", "CustomGenerator.Preview\CustomGenerator.Preview.csproj", "{CBDA192E-D865-4999-9305-C5176490CF3A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{9E3F2B41-7C5D-4A8E-B6F1-2D4C8A9E0F17}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{9E3F2B41-7C5D-4A8E-B6F1-2D4C8A9E0F17}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{9E3F2B41-7C5D-4A8E-B6F1-2D4C8A9E0F17}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CBDA192E-D865-4999-9305-C5176490CF3A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CBDA192E-D865-4999-9305-C5176490CF3A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CBDA192E-D865-4999-9305-C5176490CF3A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CBDA192E-D865-4999-9305-C5176490CF3A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

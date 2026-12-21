@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main, dev]
+    branches: [new-engine]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -16,30 +16,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: microsoft/setup-msbuild@v2
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
 
-      # Only the managed DLLs of the Rust dedicated server (~25 MB), anonymous Steam login
+
+      # Managed references from the Ferrite branch, anonymous Steam login
       - name: Download Rust server references
         run: |
           Invoke-WebRequest https://github.com/SteamRE/DepotDownloader/releases/download/DepotDownloader_3.4.0/DepotDownloader-windows-x64.zip -OutFile depotdownloader.zip
           Expand-Archive depotdownloader.zip depotdownloader
-          Set-Content filelist.txt 'regex:^RustDedicated_Data[\\/]Managed[\\/].*\.dll$'
-          ./depotdownloader/DepotDownloader.exe -app 258550 -os windows -filelist filelist.txt -dir rust
-          if (-not (Test-Path rust/RustDedicated_Data/Managed/Assembly-CSharp.dll)) { throw "Rust server DLLs were not downloaded" }
+          Set-Content filelist.txt 'regex:^bin[\\/][^\\/]+\.dll$'
+          ./depotdownloader/DepotDownloader.exe -app 258550 -branch new-engine -os windows -filelist filelist.txt -dir rust
+          if (-not (Test-Path rust/bin/Ferrite.Procedural.dll)) { throw "Rust server DLLs were not downloaded" }
 
       - name: Build
         run: |
-          msbuild CustomGenerator/CustomGenerator.csproj -p:Configuration=Release -p:RustServerDir=${{ github.workspace }}\rust\ -v:m
-          msbuild CustomGenerator.Launcher/CustomGenerator.Launcher.csproj -p:Configuration=Release -v:m
-          msbuild CustomGenerator.Server/CustomGenerator.Server.csproj -p:Configuration=Release -p:RustServerDir=${{ github.workspace }}\rust\ -v:m
+          dotnet build CustomGenerator.sln -c Release "-p:RustServerDir=$PWD/rust"
 
       # Same layout as the server folder: unpack the zip into the server root
       - name: Package
         run: |
-          $name = if ($env:GITHUB_REF_TYPE -eq 'tag') { "CustomGenerator-$env:GITHUB_REF_NAME" } else { "CustomGenerator-$($env:GITHUB_SHA.Substring(0, 7))" }
+          $name = if ($env:GITHUB_REF_TYPE -eq 'tag') { "CustomGenerator-Ferrite-$env:GITHUB_REF_NAME" } else { "CustomGenerator-Ferrite-$($env:GITHUB_SHA.Substring(0, 7))" }
           New-Item -ItemType Directory package/HarmonyMods, package/mapimages/resources, package/live-server/HarmonyMods | Out-Null
           Copy-Item CustomGenerator/bin/Release/CustomGenerator.dll package/HarmonyMods/
           Copy-Item CustomGenerator.Launcher/bin/Release/CustomGeneratorLauncher.exe package/
+          Copy-Item CustomGenerator.Launcher/bin/Release/Preview package/Preview -Recurse
           # For the live server only: kept apart so it doesn't land in the generation server's HarmonyMods
           Copy-Item CustomGenerator.Server/bin/Release/CustomGenerator.Server.dll package/live-server/HarmonyMods/
           Copy-Item Resources/* package/mapimages/resources/

@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using UnityEngine;
+using Ferrite;
 
 using static CustomGenerator.ExtConfig;
 namespace CustomGenerator.Patches

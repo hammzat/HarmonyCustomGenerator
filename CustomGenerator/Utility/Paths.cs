@@ -30,7 +30,7 @@ namespace CustomGenerator.Utility
             workspace = i >= 0 && i + 1 < args.Length && Directory.Exists(args[i + 1]);
             // Logger isn't usable yet (it gets its folder from here)
             if (i >= 0 && !workspace)
-                UnityEngine.Debug.LogError($"[CGen] {WorkspaceArg} folder not found: '{(i + 1 < args.Length ? args[i + 1] : "")}'. Files go to the server folder instead");
+                Ferrite.Debug.LogError($"[CGen] {WorkspaceArg} folder not found: '{(i + 1 < args.Length ? args[i + 1] : "")}'. Files go to the server folder instead");
             return Path.GetFullPath(workspace ? args[i + 1] : ".");
         }
     }

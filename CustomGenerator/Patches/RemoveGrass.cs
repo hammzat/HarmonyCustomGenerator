@@ -1,7 +1,7 @@
 using CustomGenerator.Utility;
 using HarmonyLib;
 using System.Reflection;
-using UnityEngine;
+using Ferrite;
 
 using static CustomGenerator.ExtConfig;
 namespace CustomGenerator.Patches

@@ -3,8 +3,8 @@ using CustomGenerator.Shared;
 using HarmonyLib;
 using System;
 using System.IO;
-using Unity.Collections;
-using UnityEngine;
+using Ferrite.Collections;
+using Ferrite;
 
 using static CustomGenerator.ExtConfig;
 namespace CustomGenerator.Patches

@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <RustServerDir Condition="'$(RustServerDir)' == ''">D:/server/rust-new-engine</RustServerDir>
+    <FerriteBin>$(RustServerDir)/bin</FerriteBin>
+  </PropertyGroup>
+  <Target Name="CheckFerrite" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(FerriteBin)/Ferrite.Procedural.dll')" Text="Set RustServerDir to a Rust Dedicated Server new-engine installation." />
+  </Target>
+  <ItemGroup>
+    <Reference Include="$(FerriteBin)/Ferrite.*.dll" Private="false" />
+    <Reference Condition="'$(OutputType)' != 'Exe'" Private="false"
+               Include="$(FerriteBin)/Assembly-CSharp*.dll;$(FerriteBin)/Facepunch.*.dll;$(FerriteBin)/Rust.*.dll;$(FerriteBin)/0Harmony.dll;$(FerriteBin)/Newtonsoft.Json.dll;$(FerriteBin)/LZ4*.dll" />
+  </ItemGroup>
+</Project>

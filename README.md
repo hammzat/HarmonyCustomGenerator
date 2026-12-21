@@ -1,5 +1,11 @@
-# Custom Rust Map Generator (Harmony 2.3)
-![Static Badge](https://img.shields.io/badge/Harmony-2.3-blue?style=for-the-badge)
+# Custom Rust Map Generator (Ferrite)
+
+This branch targets the **new-engine** branch of Rust Dedicated Server on Windows x64. Keep the **Preview** folder next to **CustomGeneratorLauncher.exe**. Select the server folder containing RustDedicated.exe and bin/Ferrite.Procedural.dll. The preview process uses the .NET runtime bundled with that server.
+
+Build with the .NET 11 SDK. Copy the launcher and its Preview folder from CustomGenerator.Launcher/bin/Release, then put CustomGenerator/bin/Release/CustomGenerator.dll into HarmonyMods in the launcher folder. Keep CustomGenerator.Server.dll for the live server only.
+
+    dotnet build CustomGenerator.sln -c Release -p:RustServerDir=D:/server/rust-new-engine
+
 ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/hammzat/HarmonyCustomGenerator/total?style=for-the-badge&color=blue)
 [![Boosty](https://img.shields.io/badge/Support%20on-Boosty-orange?style=for-the-badge)](https://boosty.to/aristocratos)
 

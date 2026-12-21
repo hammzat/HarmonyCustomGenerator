@@ -1,7 +1,7 @@
 ﻿using HarmonyLib;
 using System.Reflection;
 using CustomGenerator.Utility;
-using UnityEngine;
+using Ferrite;
 using System;
 using System.IO;
 
@@ -51,7 +51,8 @@ namespace CustomGenerator.Patches {
                 else Logging.Error($"Swap: saved map not found at {mapPath}, swap skipped");
             }
 
-            MapImage.RenderMap();
+            try { MapImage.RenderMap(); }
+            catch (Exception ex) { Logging.Error("Map preview failed. The map has already been saved.", ex); }
             GenerationReport.Write(mapPath);
             
             //Rust.Application.Quit();
